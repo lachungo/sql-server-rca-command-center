@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Incident RCA · Root Cause - SQL-IT-Tech Solutions</title>
+<style>
+:root{--bg:#0b1220;--panel:#111a2e;--panel2:#16223b;--line:#22314f;--text:#e6edf7;--muted:#8da2c0;
+--teal:#2dd4bf;--blue:#60a5fa;--red:#f43f5e;--amber:#f59e0b;--green:#22c55e;--violet:#a78bfa;
+--mono:ui-monospace,"Cascadia Code",Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
+a{color:var(--teal)}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 22px;border-bottom:1px solid var(--line);background:#0d1628;position:sticky;top:0;z-index:5}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,var(--teal),#3b82f6);display:grid;place-items:center;font-weight:800;color:#06202a;font-size:13px}
+.brand h1{margin:0;font-size:19px}.brand small{display:block;color:var(--muted);font-size:12px}
+.meta{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px}
+.pill{border:1px solid var(--line);border-radius:999px;padding:4px 11px;background:var(--panel);color:var(--text);font-size:12px;white-space:nowrap}
+.pill.demo{border-color:rgba(167,139,250,.55);color:#ddd6fe}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--green);display:inline-block;margin-right:6px;box-shadow:0 0 0 3px rgba(34,197,94,.2)}
+.dot.off{background:var(--red);box-shadow:0 0 0 3px rgba(244,63,94,.2)}
+button,.btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer;font:inherit;text-decoration:none;display:inline-block}
+button:hover,.btn:hover{border-color:#36507d}
+.btn.primary{background:linear-gradient(135deg,#0f766e,#1d4ed8);border-color:transparent;font-weight:600}
+.shell{display:grid;grid-template-columns:232px 1fr;min-height:calc(100vh - 63px)}
+nav{border-right:1px solid var(--line);padding:16px 12px;background:#0c1424}
+nav .grp{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.9px;margin:14px 8px 6px}
+nav a{display:flex;justify-content:space-between;align-items:center;color:var(--text);text-decoration:none;padding:8px 10px;border-radius:8px;margin:2px 0;font-size:13.5px}
+nav a:hover{background:var(--panel)}
+nav a.on{background:var(--panel2);box-shadow:inset 3px 0 0 var(--teal)}
+nav .badge{font-size:10.5px;font-weight:700;border-radius:999px;padding:1px 7px;background:rgba(141,162,192,.18);color:var(--muted)}
+nav .badge.red{background:rgba(244,63,94,.2);color:var(--red)}nav .badge.amber{background:rgba(245,158,11,.2);color:var(--amber)}
+main{padding:20px 24px;min-width:0}
+.view{display:none}.view.on{display:block}
+.title{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:14px}
+.title h2{margin:0;font-size:20px}.title .sub{color:var(--muted);font-size:13px;margin-top:2px}
+h3{margin:0 0 10px;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px}
+pre{margin:6px 0 0;background:#0a1020;border:1px solid var(--line);border-radius:8px;padding:10px;font:12px/1.5 var(--mono);white-space:pre-wrap;word-break:break-word;color:#cfe3ff;max-height:200px;overflow:auto}
+code{font-family:var(--mono);font-size:12px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{color:var(--muted);text-align:left;font-weight:600;font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--line);padding:7px 8px}
+td{border-bottom:1px solid rgba(34,49,79,.6);padding:7px 8px;vertical-align:top}
+ul,ol{margin:0;padding-left:18px} li{margin:5px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:15px 17px;margin-bottom:16px}
+.muted{color:var(--muted)}.small{font-size:12px}
+.tag{font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:999px;letter-spacing:.5px;text-transform:uppercase;display:inline-block;white-space:nowrap}
+.t-PRIMARY,.tag.HIGH,.tag.HOT{background:rgba(244,63,94,.16);color:var(--red)}
+.t-CONTRIBUTING,.tag.MEDIUM,.tag.WATCH{background:rgba(245,158,11,.16);color:var(--amber)}
+.tag.LOW,.tag.OK{background:rgba(34,197,94,.15);color:var(--green)}
+.t-NONE,.tag.state,.tag.INFO{background:rgba(141,162,192,.15);color:var(--muted)}
+.c-HIGH,.c-BLOCKING{color:var(--red)}.c-MEDIUM{color:var(--amber)}.c-LOW,.c-CLEAR,.c-NONE{color:var(--green)}
+.banner{border-radius:10px;padding:9px 13px;margin-bottom:14px;font-size:13px;border:1px solid}
+.banner.demo{background:rgba(167,139,250,.08);border-color:rgba(167,139,250,.4);color:#ddd6fe}
+.banner.sql{background:rgba(45,212,191,.07);border-color:rgba(45,212,191,.35);color:#99f6e4}
+.banner.bad{background:rgba(244,63,94,.08);border-color:rgba(244,63,94,.45);color:#fecdd3}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:16px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:default}
+.kpi.link{cursor:pointer}.kpi.link:hover{border-color:#36507d}
+.kpi .label{color:var(--muted);font-size:10.5px;text-transform:uppercase;letter-spacing:.7px}
+.kpi .value{font-size:24px;font-weight:700;margin-top:3px}.kpi .hint{font-size:11.5px;color:var(--muted)}
+.row2{display:grid;grid-template-columns:1.2fr 1fr;gap:16px}
+.map svg{width:100%;height:auto;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:11.5px;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:22px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+.finding{border:1px solid var(--line);border-left:3px solid var(--muted);background:var(--panel2);border-radius:8px;padding:9px 11px;margin-bottom:8px;font-size:13px}
+.finding.HIGH{border-left-color:var(--red)}.finding.MEDIUM{border-left-color:var(--amber)}.finding.INFO{border-left-color:var(--blue)}.finding.LOW{border-left-color:var(--green)}
+.finding .k{font-size:10.5px;font-weight:700;letter-spacing:.6px;color:var(--muted);text-transform:uppercase;display:block;margin-bottom:2px}
+.finding .go{color:#86efac;font-size:12px;display:block;margin-top:4px}
+.order{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.step{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:6px 12px 6px 6px;font-size:13px;display:flex;align-items:center;gap:8px}
+.step b{background:var(--teal);color:#06202a;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;flex:none}
+.hero{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:center;border-left:4px solid var(--red)}
+.hero .cause{font-size:23px;font-weight:800;margin:6px 0}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.ccard{border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:12px 14px}
+.ccard.PRIMARY{border-top:3px solid var(--red)}.ccard.CONTRIBUTING{border-top:3px solid var(--amber)}
+.ccard h4{margin:6px 0 4px;font-size:15px}
+.clickable{cursor:pointer}.clickable:hover{border-color:#36507d}
+.bar{height:7px;background:#0a1020;border-radius:4px;overflow:hidden;min-width:60px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--amber),var(--red))}
+.bar.teal i{background:linear-gradient(90deg,#0f766e,var(--teal))}
+.wait{font-family:var(--mono);font-weight:700;color:var(--amber)}
+.chain{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--red);border-radius:12px;margin-bottom:16px;overflow:hidden}
+.chain.MEDIUM{border-left-color:var(--amber)}.chain.LOW{border-left-color:var(--green)}
+.chain-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--panel2)}
+.chain-head h2{margin:0;font-size:15px}
+.grid2{display:grid;grid-template-columns:1.15fr 1fr}.col{padding:14px 16px}.col+.col{border-left:1px solid var(--line)}
+.headcard{border:1px solid rgba(244,63,94,.35);background:rgba(244,63,94,.06);border-radius:10px;padding:13px}
+.spid{font-size:21px;font-weight:800;color:var(--red);display:flex;align-items:center;gap:10px}
+.facts{display:grid;grid-template-columns:repeat(2,1fr);gap:7px 18px;margin:10px 0 4px}
+.facts span{color:var(--muted);display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.6px}
+.victim{display:grid;grid-template-columns:70px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line)}
+.who{font-family:var(--mono);font-weight:700}.obj{color:var(--muted);font-size:12px}
+.approval,.guard{margin-top:12px;font-size:12px;color:var(--teal);border:1px solid rgba(45,212,191,.35);background:rgba(45,212,191,.07);padding:9px 11px;border-radius:8px}
+.clear{text-align:center;padding:46px 20px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.clear .big{font-size:32px;color:var(--green);font-weight:800}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+select,input{background:#0a1020;border:1px solid var(--line);color:var(--text);border-radius:7px;padding:6px 8px;font:inherit;color-scheme:dark}
+.tfacts{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:10px 0}
+.tfacts div{background:#0a1020;border:1px solid var(--line);border-radius:8px;padding:8px;text-align:center;font-size:11px;color:var(--muted)}
+.tfacts b{display:block;color:var(--text);font-size:15px}
+tr.diff td{background:rgba(245,158,11,.08)} tr.diff td:first-child{box-shadow:inset 3px 0 0 var(--amber)}
+.sev{font-weight:700}.sev.HIGH{color:var(--red)}.sev.MEDIUM{color:var(--amber)}.sev.LOW{color:var(--green)}.sev.INFO{color:var(--muted)}
+.subtabs{display:flex;gap:6px;margin-bottom:12px}.subtabs button.on{border-color:var(--teal);color:var(--teal)}
+.inc{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
+.inc:hover{border-color:#36507d}.inc.on{border-color:var(--teal);box-shadow:0 0 0 1px var(--teal) inset}
+.rca-layout{display:grid;grid-template-columns:270px 1fr;gap:16px;align-items:start}
+.cap{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
+.cap:hover{border-color:#36507d}.cap.on{border-color:var(--teal);box-shadow:0 0 0 1px var(--teal) inset}
+.txn{border:1px solid var(--line);border-radius:10px;padding:13px;background:var(--panel2);margin-bottom:12px}
+.drawer-bg{position:fixed;inset:0;background:rgba(3,7,18,.55);display:none;z-index:20}
+.drawer{position:fixed;top:0;right:0;height:100vh;width:min(860px,97vw);background:var(--bg);border-left:1px solid var(--line);overflow:auto;padding:18px 22px;z-index:21;transform:translateX(100%);transition:transform .18s ease}
+.drawer.on{transform:none}.drawer-bg.on{display:block}
+.x{float:right}
+.timeline svg{width:100%;height:auto;display:block}
+iframe{width:100%;height:620px;border:1px solid var(--line);border-radius:10px;background:#fff}
+footer{color:var(--muted);font-size:11.5px;text-align:center;padding:14px;border-top:1px solid var(--line)}
+.dstat{width:9px;height:9px;border-radius:50%;background:#3a4a68;display:inline-block}
+.dstat.HOT{background:var(--red);box-shadow:0 0 0 3px rgba(244,63,94,.2)}.dstat.WATCH{background:var(--amber)}.dstat.OK{background:var(--green)}.dstat.LOW.ACTIVITY,.dstat[class*="LOW"]{background:#64748b}
+.dtiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-bottom:16px}
+.dtile{background:var(--panel);border:1px solid var(--line);border-top:3px solid #3a4a68;border-radius:12px;padding:11px 14px}
+.dtile.HOT{border-top-color:var(--red)}.dtile.WATCH{border-top-color:var(--amber)}.dtile.OK{border-top-color:var(--green)}
+.dtile .label{color:var(--muted);font-size:10.5px;text-transform:uppercase;letter-spacing:.7px}
+.dtile .value{font-size:21px;font-weight:700;margin:3px 0}.dtile .sub{font-size:11.5px;color:var(--muted)}
+.dhero{border-left:4px solid #3a4a68}.dhero.HOT{border-left-color:var(--red)}.dhero.WATCH{border-left-color:var(--amber)}.dhero.OK{border-left-color:var(--green)}
+.dhero .h{font-size:18px;font-weight:800;margin:4px 0}
+tr.lv-HOT td:first-child{box-shadow:inset 3px 0 0 var(--red)}tr.lv-WATCH td:first-child{box-shadow:inset 3px 0 0 var(--amber)}
+.map svg g[data-dom]{cursor:pointer}.map svg g[data-dom]:hover rect{stroke-width:3}
+.askbar{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.askbar input{flex:1;font-size:14.5px;padding:10px 13px;border-radius:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.chip{font-size:11.5px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--muted);cursor:pointer;background:var(--panel)}
+.chip:hover{color:var(--text);border-color:#36507d}
+.answer{border-left:4px solid var(--blue)}.answer.HIGH{border-left-color:var(--red)}.answer.MEDIUM{border-left-color:var(--amber)}
+.answer.CLEAR,.answer.LOW{border-left-color:var(--green)}
+.answer .head{font-size:16px;font-weight:700;margin:4px 0 8px}
+.answer .lines div{margin:4px 0}.answer .lines div.sub{padding-left:18px;color:var(--muted)}
+.answer .how{font-size:11.5px;color:var(--muted);margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+@media(max-width:1150px){.row2,.rca-layout{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}.shell{grid-template-columns:1fr}nav{display:flex;flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><div class="logo">RCA</div>
+    <div><h1>Incident RCA · Root Cause</h1>
+      <small>SQL-IT-Tech Solutions · RCA Command Center v0.8.2 · evidence-driven root cause analysis for SQL Server · MCP-ready</small></div></div>
+  <div class="meta">
+    <span class="pill" id="srcpill">-</span>
+    <span class="pill">Instance <select id="instsel" style="padding:2px 6px;margin-left:6px"></select> <span class="muted" id="server" style="margin-left:6px"></span></span>
+    <span class="pill" title="Scope pages to one database. Waits, CPU, memory and tempdb are instance-wide and stay so.">Database <select id="dbsel" style="padding:2px 6px;margin-left:6px;max-width:220px"><option value="">All databases</option></select></span>
+    <span><span id="dot" class="dot"></span><span style="white-space:nowrap" id="updated">Connecting...</span></span>
+    <button id="pause">Pause</button>
+  </div>
+</header>
+
+<div class="shell">
+<nav>
+  <div class="grp">Root cause</div>
+  <a href="#overview" data-v="overview">Overview</a>
+  <a href="#incident" data-v="incident">Incident analysis <span class="badge" id="b-inc">-</span></a>
+  <div class="grp">Seven domains</div>
+  <a href="#cpu" data-v="cpu">CPU / Scheduler <span class="dstat" id="d-cpu"></span></a>
+  <a href="#blocking" data-v="blocking">Blocking / Wait chain <span class="badge" id="b-blk">-</span></a>
+  <a href="#io" data-v="io">I/O / Storage <span class="dstat" id="d-io"></span></a>
+  <a href="#memory" data-v="memory">Memory pressure <span class="dstat" id="d-memory"></span></a>
+  <a href="#tempdb" data-v="tempdb">TempDB pressure <span class="dstat" id="d-tempdb"></span></a>
+  <a href="#log" data-v="log">Transaction log <span class="dstat" id="d-log"></span></a>
+  <a href="#connectivity" data-v="connectivity">Connectivity <span class="dstat" id="d-connectivity"></span></a>
+  <div class="grp">Live now</div>
+  <a href="#long" data-v="long">Long-running &amp; plans <span class="badge" id="b-long">-</span></a>
+  <a href="#waits" data-v="waits">Wait statistics</a>
+  <a href="#deadlocks" data-v="deadlocks">Deadlocks <span class="badge" id="b-dl">-</span></a>
+  <a href="#qs" data-v="qs">Query Store &amp; sniffing</a>
+  <div class="grp">History &amp; alerts</div>
+  <a href="#v1" data-v="v1">Flight recorder (v1)</a>
+  <a href="#alerts" data-v="alerts">Alerts &amp; collector</a>
+  <a href="#instances" data-v="instances">Instances <span class="badge" id="b-inst">-</span></a>
+</nav>
+
+<main>
+  <div class="askbar"><input id="askq" placeholder="Ask in plain English: why was the app slow yesterday at 3pm?  ·  who is blocking?  ·  any deadlocks today?" maxlength="500" autocomplete="off">
+    <button class="btn primary" id="askgo">Ask</button></div>
+  <div class="chips" id="askchips"></div>
+  <div id="askout"></div>
+  <div id="scopebar"></div>
+  <section class="view" id="v-overview"></section>
+  <section class="view" id="v-incident"></section>
+  <section class="view" id="v-blocking"></section>
+  <section class="view" id="v-cpu"></section><section class="view" id="v-io"></section><section class="view" id="v-memory"></section>
+  <section class="view" id="v-tempdb"></section><section class="view" id="v-log"></section><section class="view" id="v-connectivity"></section>
+  <section class="view" id="v-long"></section>
+  <section class="view" id="v-waits"></section>
+  <section class="view" id="v-deadlocks"></section>
+  <section class="view" id="v-qs"></section>
+  <section class="view" id="v-v1"></section>
+  <section class="view" id="v-alerts"></section>
+  <section class="view" id="v-instances"></section>
+</main>
+</div>
+
+<div class="drawer-bg" id="drawer-bg"></div>
+<aside class="drawer" id="drawer"></aside>
+<footer>Read-only diagnosis: no KILL, no plan forcing, no index creation, no configuration change. Every action needs a human decision.</footer>
+
+<script>
+/* ================= helpers ================= */
+const $ = id => document.getElementById(id);
+const esc = v => (v === null || v === undefined || v === "") ? "-" :
+  String(v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = s => { if (s === null || s === undefined) return "-"; s = Math.round(s);
+  if (s < 60) return s + "s"; if (s < 3600) return Math.floor(s/60) + "m " + (s%60) + "s"; return Math.floor(s/3600) + "h " + Math.floor((s%3600)/60) + "m"; };
+const num = (v, d = 0) => (v === null || v === undefined) ? "-" : Number(v).toLocaleString(undefined, {maximumFractionDigits: d, minimumFractionDigits: d});
+let INST = localStorage.getItem("rcacc.inst") || "";
+const SCOPED = u => u.startsWith("/api/") && !/^\/api\/(instances|meta|rca)/.test(u);
+let DB = localStorage.getItem("rcacc.db") || "";
+const withInst = u => { if (!SCOPED(u)) return u;
+  if (INST) u += (u.includes("?") ? "&" : "?") + "inst=" + encodeURIComponent(INST);
+  if (DB && !/[?&]db=/.test(u)) u += (u.includes("?") ? "&" : "?") + "db=" + encodeURIComponent(DB);
+  return u; };
+const scopeChip = (perDb, note) => !DB ? "" : `<div class="banner ${perDb ? "demo" : ""}" style="margin-bottom:12px">${perDb ? `Database scope: <b>${esc(DB)}</b>. ${esc(note || "")}` : `Database <b>${esc(DB)}</b> selected, but ${esc(note || "this page is instance-wide: SQL Server reports it for every database together.")}`}</div>`;
+async function getJSON(url, opts) {
+  const r = await fetch(withInst(url), {cache: "no-store", ...(opts || {})});
+  const d = await r.json().catch(() => ({message: "Invalid response"}));
+  if (!r.ok) throw new Error(d.message || r.status);
+  return d;
+}
+const title = (t, sub, right = "") => `<div class="title"><div><h2>${t}</h2><div class="sub">${sub}</div></div><div class="toolbar">${right}</div></div>`;
+const kpi = (label, value, cls = "", hint = "", go = "") => `<div class="kpi ${go ? "link" : ""}" ${go ? `data-go="${go}"` : ""}><div class="label">${label}</div><div class="value ${cls}">${value}</div>${hint ? `<div class="hint">${hint}</div>` : ""}</div>`;
+const findingHtml = (f, labels = {}) => `<div class="finding ${esc(f.severity)}"><span class="k">${esc(labels[f.kind] || f.kind || f.type || "")}</span>${esc(f.text)}${f.start_here ? `<span class="go">Start here: ${esc(f.start_here)}</span>` : ""}</div>`;
+function bindGo(root) { root.querySelectorAll("[data-go]").forEach(el => el.onclick = () => location.hash = el.dataset.go); }
+function setLive(ok, msg) {
+  $("dot").className = ok ? "dot" : "dot off";
+  $("updated").textContent = ok ? "Live · " + new Date().toLocaleTimeString() : "Connection problem";
+  if (!ok) console.warn(msg);
+}
+let META = {};
+const localHM = utc => new Date(String(utc).replace(" ", "T").slice(0, 19) + "Z").toLocaleTimeString([], {hour: "numeric", minute: "2-digit"});
+const PAGE_VERSION = "0.8.2";
+
+/* ================= drawer ================= */
+function openDrawer(html) { $("drawer").innerHTML = `<button class="x" id="dx">Close ✕</button>` + html; $("drawer").classList.add("on"); $("drawer-bg").classList.add("on"); $("dx").onclick = closeDrawer; }
+function closeDrawer() { $("drawer").style.width = ""; $("drawer").classList.remove("on"); $("drawer-bg").classList.remove("on"); }
+$("drawer-bg").onclick = closeDrawer;
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeDrawer(); });
+
+/* ================= plan viewer ================= */
+function planHtml(p, downloadUrl, heading) {
+  if (!p || p.found === false) return `<div class="card">${esc((p && p.message) || "No plan available.")}</div>`;
+  const a = p.analysis;
+  if (!a || !a.ok) return `<div class="card">${esc((a && a.error) || "Plan could not be analysed.")}</div>`;
+  const s = a.summary;
+  const params = a.parameters.length ? `<h3 style="margin-top:14px">Compiled vs runtime parameters ${a.parameters.some(x => x.differs) ? '<span class="tag HIGH">sniffing signal</span>' : ""}</h3>
+    <table><tr><th>Parameter</th><th>Type</th><th>Compiled for</th><th>This run</th></tr>${a.parameters.map(x => `<tr class="${x.differs ? "diff" : ""}"><td><code>${esc(x.name)}</code></td><td>${esc(x.type)}</td><td><code>${esc(x.compiled)}</code></td><td><code>${esc(x.runtime ?? "(not in plan)")}</code></td></tr>`).join("")}</table>` : "";
+  const ops = a.top_operators.length ? `<h3 style="margin-top:14px">Where the cost is</h3><table><tr><th>Node</th><th>Operator</th><th>Object</th><th>Est. rows</th><th>Actual rows</th><th style="width:28%">Share of cost</th></tr>
+    ${a.top_operators.map(o => `<tr><td>${esc(o.node)}</td><td>${esc(o.op)}</td><td class="small">${esc(o.object)}</td><td>${num(o.est_rows * (o.est_executions || 1))}</td><td>${o.actual_rows == null ? "-" : num(o.actual_rows)}</td>
+      <td><div style="display:flex;gap:8px;align-items:center"><div class="bar teal" style="flex:1"><i style="width:${Math.max(2, o.cost_pct)}%"></i></div><b>${o.cost_pct}%</b></div></td></tr>`).join("")}</table>` : "";
+  const mi = a.missing_indexes.length ? `<h3 style="margin-top:14px">Missing index suggestion (review, do not just run)</h3>${a.missing_indexes.map(m => `<div class="small muted">${esc(m.table)} · estimated impact ${num(m.impact, 0)}%</div><pre>${esc(m.ddl_to_review)}</pre>`).join("")}` : "";
+  return `<h3>${esc(heading || "Execution plan")}</h3>
+    <div class="card"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
+      <div><span class="tag state">${esc(p.plan_kind || s.plan_type)}</span> <span class="tag INFO">cost ${num(s.statement_cost, 2)}</span> <span class="tag INFO">DOP ${esc(s.dop)}</span> ${s.ce_version ? `<span class="tag INFO">CE ${esc(s.ce_version)}</span>` : ""}</div>
+      ${downloadUrl ? `<a class="btn" href="${downloadUrl}">⬇ Download .sqlplan</a>` : ""}</div>
+      <p style="font-size:14.5px;margin:12px 0 4px"><b>In plain English:</b> ${esc(a.plain_english)}</p>
+      ${s.statement ? `<pre>${esc(s.statement)}</pre>` : ""}</div>
+    ${planGraphHtml(a.tree)}
+    <div class="card"><h3>What to look at · ${a.findings.length} finding(s)</h3>${a.findings.map(f => findingHtml(f)).join("") || '<div class="muted small">No warnings found.</div>'}
+      ${params}${ops}${mi}</div>`;
+}
+async function showLivePlan(sid) {
+  $("drawer").style.width = "min(1500px,99vw)";
+  openDrawer(`<div class="card muted">Fetching the live plan for session ${sid}...</div>`);
+  try { openDrawer(planHtml(await getJSON(`/api/live-plan/${sid}`), withInst(`/api/live-plan/${sid}/download`), `Session ${sid} · live execution plan`)); }
+  catch (e) { openDrawer(`<div class="card">Could not load: ${esc(e.message)}</div>`); }
+}
+async function showQsPlan(db, plan) {
+  $("drawer").style.width = "min(1500px,99vw)";
+  openDrawer(`<div class="card muted">Loading Query Store plan ${plan}...</div>`);
+  try { openDrawer(planHtml(await getJSON(`/api/qs/plan?db=${encodeURIComponent(db)}&plan=${plan}`), withInst(`/api/qs/plan/download?db=${encodeURIComponent(db)}&plan=${plan}`), `${db} · Query Store plan ${plan}`)); }
+  catch (e) { openDrawer(`<div class="card">Could not load: ${esc(e.message)}</div>`); }
+}
+async function showStoredPlan(snap, sid) {
+  $("drawer").style.width = "min(1500px,99vw)";
+  openDrawer(`<div class="card muted">Loading stored plan...</div>`);
+  try { openDrawer(planHtml(await getJSON(`/api/stored-plan/${snap}/${sid}`), withInst(`/api/stored-plan/${snap}/${sid}/download`), `Session ${sid} · plan captured during the incident`)); }
+  catch (e) { openDrawer(`<div class="card">Could not load: ${esc(e.message)}</div>`); }
+}
+
+
+/* ================= graphical execution plan (SSMS layout: result on the left, data flows right to left) ================= */
+function planGraphSvg(st) {
+  const NW = 210, NH = 92, CW = 270, RH = 112, P = 16;
+  const nodes = [], edges = []; let leaf = 0;
+  (function walk(n, depth) {
+    const kids = n.children || [];
+    let y;
+    if (!kids.length) { y = leaf++; }
+    else { const ys = kids.map(k => walk(k, depth + 1)); y = (ys[0] + ys[ys.length - 1]) / 2; kids.forEach((k, i) => edges.push({from: n, to: k})); }
+    n._x = P + (depth + 1) * CW; n._y = P + y * RH; nodes.push(n); return y;
+  })(st.root, 0);
+  const rootY = st.root._y, W = P * 2 + (Math.max(...nodes.map(n => n._x)) + NW), H = P * 2 + Math.max(leaf, 1) * RH;
+  const rows = n => n.actual_rows != null ? n.actual_rows : n.est_rows;
+  const maxRows = Math.max(1, ...nodes.map(rows));
+  const fmtN = v => v == null ? "-" : v >= 1e6 ? (v / 1e6).toFixed(1) + "M" : v >= 1e4 ? Math.round(v / 1e3) + "K" : Math.round(v).toLocaleString();
+  let e = `<line x1="${P + NW}" y1="${rootY + NH / 2}" x2="${st.root._x}" y2="${rootY + NH / 2}" stroke="#64748b" stroke-width="2" marker-start="url(#pg-arrow)"/>`;
+  for (const x of edges) {
+    const w = 1 + 9 * Math.log10(1 + rows(x.to)) / Math.log10(1 + maxRows), x1 = x.from._x + NW, y1 = x.from._y + NH / 2, x2 = x.to._x, y2 = x.to._y + NH / 2, mx = (x1 + x2) / 2;
+    e += `<path d="M${x2} ${y2} C${mx} ${y2} ${mx} ${y1} ${x1} ${y1}" fill="none" stroke="#64748b" stroke-width="${w.toFixed(1)}" stroke-opacity=".8" marker-end="url(#pg-arrow)"><title>${fmtN(rows(x.to))} rows${x.to.actual_rows != null ? " (actual)" : " (estimated)"}</title></path>`;
+  }
+  const box = (n, label, sub) => {
+    const hot = (n.cost_pct || 0) >= 25, warn = n.warnings && n.warnings.length;
+    const col = hot ? "#f43f5e" : warn ? "#f59e0b" : "#3a4a68";
+    const ratio = n.actual_rows != null && n.est_rows ? (n.actual_rows + 1) / (n.est_rows + 1) : 1;
+    const bad = ratio >= 10 || ratio <= 0.1;
+    const tip = `${n.op} (${n.logical || ""}) · node ${n.id}\n${n.object || ""}\nCost ${n.cost_pct ?? "-"}% · subtree ${n.subtree_cost}\nEstimated rows ${fmtN(n.est_rows)}${n.actual_rows != null ? " · actual " + fmtN(n.actual_rows) : ""}${n.parallel ? "\nParallel" : ""}${warn ? "\nWarnings: " + n.warnings.join(", ") : ""}`;
+    return `<g><title>${esc(tip)}</title><rect x="${n._x}" y="${n._y}" width="${NW}" height="${NH}" rx="8" fill="${hot ? "rgba(244,63,94,.09)" : "#0f1729"}" stroke="${col}" stroke-width="${hot || warn ? 2 : 1.2}"/>
+      <text x="${n._x + 10}" y="${n._y + 20}" font-size="13" font-weight="700" fill="#e6edf7">${esc(label)}${n.parallel ? " ⇉" : ""}${warn ? " ⚠" : ""}</text>
+      <text x="${n._x + 10}" y="${n._y + 37}" font-size="11" fill="#8da2c0">${esc(sub)}</text>
+      <text x="${n._x + 10}" y="${n._y + 57}" font-size="12" fill="${hot ? "#f43f5e" : "#e6edf7"}" font-weight="700">Cost ${n.cost_pct ?? "-"}%</text>
+      <text x="${n._x + 10}" y="${n._y + 76}" font-size="11.5" fill="${bad ? "#f59e0b" : "#8da2c0"}">${n.actual_rows != null ? `${fmtN(n.actual_rows)} of ${fmtN(n.est_rows)} est.` : `est. ${fmtN(n.est_rows)} rows`}${bad ? " ✗" : ""}</text></g>`;
+  };
+  const trim = (t, k) => !t ? "" : t.length > k ? t.slice(0, k - 1) + "…" : t;
+  let b = `<g><rect x="${P}" y="${rootY}" width="${NW}" height="${NH}" rx="8" fill="#16223b" stroke="#2dd4bf" stroke-width="1.4"/>
+    <text x="${P + 10}" y="${rootY + 24}" font-size="13" font-weight="700" fill="#e6edf7">${esc(st.type || "SELECT")}</text>
+    <text x="${P + 10}" y="${rootY + 44}" font-size="11.5" fill="#8da2c0">Cost ${st.batch_pct}% of batch</text>
+    <text x="${P + 10}" y="${rootY + 62}" font-size="11.5" fill="#8da2c0">subtree ${st.cost}</text></g>`;
+  for (const n of nodes) b += box(n, trim(n.op, 26), trim(n.object || n.logical || "", 32));
+  return `<div style="overflow:auto;border:1px solid var(--line);border-radius:10px;background:#0b1220;max-height:620px">
+    <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block"><defs><marker id="pg-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#64748b"/></marker></defs>${e}${b}</svg></div>`;
+}
+function planGraphHtml(tree) {
+  if (!tree || !tree.length) return "";
+  return `<div class="card"><h3>Graphical execution plan · ${tree.length} statement(s)</h3>
+    <div class="legend" style="margin:0 0 10px"><span>Read right to left, like SSMS</span><span><i style="border-color:#f43f5e"></i>25%+ of the cost</span><span><i style="border-color:#f59e0b"></i>⚠ warning (spill, conversion, no statistics)</span><span>✗ actual rows 10x off the estimate</span><span>⇉ parallel · arrow width = rows · hover a box for details</span></div>
+    ${tree.map((st, i) => `${tree.length > 1 ? `<div class="small muted" style="margin:10px 0 4px">Statement ${i + 1}: <code>${esc((st.statement || "").slice(0, 160))}</code></div>` : ""}${planGraphSvg(st)}`).join("")}</div>`;
+}
+
+/* ================= seven-domain map ================= */
+const DOMAIN_LABEL = {CPU_SCHEDULER:"CPU / Scheduler", BLOCKING_WAIT_CHAIN:"Blocking / Wait chain", IO_STORAGE_LATENCY:"I/O / Storage",
+  MEMORY_PRESSURE:"Memory pressure", TEMPDB_PRESSURE:"TempDB pressure", TRANSACTION_LOG_PRESSURE:"Transaction log", CONNECTIVITY_PRESSURE:"Connectivity"};
+const NODE_POS = {CPU_SCHEDULER:[160,62], BLOCKING_WAIT_CHAIN:[480,62], IO_STORAGE_LATENCY:[320,190],
+  MEMORY_PRESSURE:[160,318], TEMPDB_PRESSURE:[480,318], TRANSACTION_LOG_PRESSURE:[668,128], CONNECTIVITY_PRESSURE:[668,252]};
+function mapSvg(nodes, edges) {
+  // nodes: {key: {on, color, line1, line2, tip}}
+  const W = 170, H = 54;
+  const trim = (x1, y1, x2, y2) => { const dx = x2 - x1, dy = y2 - y1;
+    const t = Math.min(Math.abs(dx) > 0 ? (W/2+6)/Math.abs(dx) : Infinity, Math.abs(dy) > 0 ? (H/2+6)/Math.abs(dy) : Infinity, .45);
+    return [x1 + dx*t, y1 + dy*t, x2 - dx*t, y2 - dy*t]; };
+  let e = "";
+  for (const x of edges) {
+    const [a, b] = [NODE_POS[x.from], NODE_POS[x.to]]; const [x1, y1, x2, y2] = trim(a[0], a[1], b[0], b[1]);
+    let st = "#2a3a5c", w = 1.6, dash = x.classification === "REFERENCE_ONLY" ? "6 5" : "", mk = "m-idle", cls = "";
+    if (x.active && x.classification === "REFERENCE_ONLY") { st = "#a78bfa"; w = 2.6; mk = "m-ref"; }
+    else if (x.active && x.contradicted) { st = "#f43f5e"; w = 2.2; mk = "m-idle"; dash = "2 6"; }
+    else if (x.active && x.leads) { st = "#2dd4bf"; w = 3.6; mk = "m-lead"; dash = "10 6"; cls = "flow"; }
+    else if (x.active) { st = "#f59e0b"; w = 2.4; mk = "m-ctx"; dash = "4 5"; }
+    e += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${st}" stroke-width="${w}" stroke-dasharray="${dash}" marker-end="url(#${mk})" class="${cls}"><title>${esc(DOMAIN_LABEL[x.from])} → ${esc(DOMAIN_LABEL[x.to])}: ${x.classification}${x.active ? (x.leads ? " · active, leads" : " · active") : ""}</title></line>`;
+  }
+  let n = "";
+  for (const [k, [x, y]] of Object.entries(NODE_POS)) {
+    const d = nodes[k] || {}; const col = d.color || "#3a4a68";
+    n += `<g data-dom="${k}"><title>${esc(d.tip || DOMAIN_LABEL[k])} · click to open</title><rect x="${x-W/2}" y="${y-H/2}" width="${W}" height="${H}" rx="11" fill="${d.on ? col + "22" : "#0f1729"}" stroke="${col}" stroke-width="${d.on ? 2.4 : 1.2}"/>
+      <text x="${x}" y="${y-4}" text-anchor="middle" fill="${d.on ? "#e6edf7" : "#6b7fa0"}" font-size="13" font-weight="700">${esc(DOMAIN_LABEL[k])}</text>
+      <text x="${x}" y="${y+14}" text-anchor="middle" fill="${d.on ? col : "#4d5f80"}" font-size="10.5" font-weight="700" letter-spacing=".6">${esc(d.line2 || "QUIET")}</text></g>`;
+  }
+  const m = (id, c) => `<marker id="${id}" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${c}"/></marker>`;
+  return `<svg viewBox="0 0 760 380"><defs>${m("m-idle","#2a3a5c")}${m("m-lead","#2dd4bf")}${m("m-ctx","#f59e0b")}${m("m-ref","#a78bfa")}</defs>
+    <style>.flow{animation:dash 1.1s linear infinite}@keyframes dash{to{stroke-dashoffset:-32}}</style>
+    <text x="10" y="18" fill="#6b7fa0" font-size="10.5" letter-spacing=".8">UPSTREAM</text><text x="10" y="372" fill="#6b7fa0" font-size="10.5" letter-spacing=".8">DOWNSTREAM SYMPTOMS</text>${e}${n}</svg>`;
+}
+const LEGEND = `<div class="legend"><span><i style="border-color:#2dd4bf"></i>Certified causal edge · leads</span><span><i style="border-color:#f59e0b;border-top-style:dashed"></i>Edge · context only</span><span><i style="border-color:#a78bfa;border-top-style:dashed"></i>Reference-only (not causal)</span><span><i style="border-color:#f43f5e;border-top-style:dotted"></i>Contradicted by timing</span><span><i style="border-color:#2a3a5c"></i>Not active</span></div>`;
+const roleColor = r => r === "PRIMARY" || r === "HOT" ? "#f43f5e" : r === "CONTRIBUTING" || r === "WATCH" ? "#f59e0b" : "#3a4a68";
+function nodesFromCoverage(cov) { return Object.fromEntries(cov.map(d => [d.key, {on: d.supported, color: roleColor(d.role), line2: d.supported ? `${d.role} · ${d.confidence}` : "NOT SUPPORTED", tip: `${d.label}: ${d.supported ? d.role + " / " + d.confidence : "not supported in this window"}`}])); }
+
+/* ================= ask in plain English ================= */
+const ASK_EXAMPLES = ["Why is the app slow right now?", "Who is blocking?", "Why was the app slow yesterday at 3pm?",
+  "What happened in the last 2 hours?", "Any deadlocks today?", "Is there parameter sniffing?", "Top waits", "Help"];
+$("askchips").innerHTML = ASK_EXAMPLES.map(x => `<span class="chip">${esc(x)}</span>`).join("");
+$("askchips").querySelectorAll(".chip").forEach(c => c.onclick = () => { $("askq").value = c.textContent; askNow(); });
+$("askgo").onclick = () => askNow();
+$("askq").addEventListener("keydown", e => { if (e.key === "Enter") askNow(); });
+function goNext(n) {
+  if (n.db && n.db !== DB) { DB = n.db; try { localStorage.setItem("rcacc.db", DB); } catch (x) {} $("dbsel").value = DB; lastAuto = {}; }
+  if (n.ask) { $("askq").value = n.ask; return askNow(); }
+  if (n.plan) return showLivePlan(n.plan);
+  if (n.window) pendingWindow = n.window;
+  $("askout").innerHTML = "";
+  if (location.hash === "#" + n.hash) route(); else location.hash = n.hash;
+}
+const PAGE_WORDS = [[/^(over ?view|home|dashboard)$/, "overview"], [/^(incidents?|incident analysis|rca|root cause)$/, "incident"],
+  [/^(cpu|processor|scheduler|cpu \/ scheduler)$/, "cpu"], [/^(blocking|blockers?|locks?)$/, "blocking"],
+  [/^(i\/?o|io|storage|disks?|i\/o \/ storage)$/, "io"], [/^(memory|ram|memory pressure)$/, "memory"],
+  [/^(temp ?db|tempdb pressure)$/, "tempdb"], [/^(transaction log|log|logs|t-?log)$/, "log"],
+  [/^(connectivity|connections?|network)$/, "connectivity"], [/^(long.?running|long running queries|plans?)$/, "long"],
+  [/^(waits?|wait stats|wait statistics)$/, "waits"], [/^(deadlocks?)$/, "deadlocks"],
+  [/^(query store|qs|sniffing|parameter sniffing)$/, "qs"], [/^(flight recorder|v1|history)$/, "v1"],
+  [/^(alerts?|collector|email)$/, "alerts"], [/^(instances?|servers?)$/, "instances"]];
+async function askNow() {
+  const q = $("askq").value.trim(); if (!q) return;
+  const bare = q.toLowerCase().replace(/[?.!]/g, "").replace(/^(go to|open|show( me)?|take me to)( the)?\s+/, "").replace(/\s+page$/, "").trim();
+  const hit = PAGE_WORDS.find(([rx]) => rx.test(bare));
+  if (hit) { $("askq").value = ""; if (location.hash === "#" + hit[1]) route(); else location.hash = hit[1]; return; }
+  const out = $("askout");
+  out.innerHTML = `<div class="card muted">Checking: ${esc(q)}</div>`;
+  try {
+    const a = await getJSON("/api/ask", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({q})});
+    const lines = (a.lines || []).map(l => `<div class="${/^\s/.test(l) ? "sub" : ""}">${esc(l.trim())}</div>`).join("");
+    const next = (a.next || []).map((n, i) => `<button class="btn" data-n="${i}">${esc(n.label)} ›</button>`).join(" ");
+    out.innerHTML = `<div class="card answer ${esc(a.severity)}">
+      <div style="display:flex;justify-content:space-between;gap:10px"><span class="small muted">${esc(a.understood)}</span><button id="askx">✕</button></div>
+      ${a.note ? `<div class="guard">${esc(a.note)}</div>` : ""}
+      <div class="head">${esc(a.headline)}</div><div class="lines">${lines}</div>
+      ${next ? `<div class="toolbar" style="margin-top:10px">${next}</div>` : ""}
+      <div class="how">${a.window ? `Window: ${esc(a.window.begin_local)} → ${esc(a.window.end_local)} (${esc(a.window.begin_utc)} → ${esc(a.window.end_utc)} UTC) · ` : ""}${a.checks && a.checks.length ? "Checks run: " + esc(a.checks.join(", ")) + " · " : ""}${esc(a.engine)} · read-only</div></div>`;
+    $("askx").onclick = () => out.innerHTML = "";
+    out.querySelectorAll("[data-n]").forEach(b => b.onclick = () => goNext(a.next[+b.dataset.n]));
+  } catch (e) { out.innerHTML = `<div class="card">Could not answer: ${esc(e.message)}</div>`; }
+}
+
+
+/* ================= domain pages ================= */
+const DOM_SLUG = {CPU_SCHEDULER: "cpu", BLOCKING_WAIT_CHAIN: "blocking", IO_STORAGE_LATENCY: "io", MEMORY_PRESSURE: "memory",
+  TEMPDB_PRESSURE: "tempdb", TRANSACTION_LOG_PRESSURE: "log", CONNECTIVITY_PRESSURE: "connectivity"};
+function bindMap() {}
+document.addEventListener("click", e => { const g = e.target.closest && e.target.closest(".map [data-dom]"); if (g) location.hash = DOM_SLUG[g.dataset.dom]; });
+async function refreshDots() {
+  try { const d = await getJSON("/api/overview");
+    d.live_domains.domains.forEach(x => { if (DOM_SLUG[x.key] !== "blocking") setDomDot(DOM_SLUG[x.key], x.level || (x.data ? "OK" : "")); });
+    $("b-blk").textContent = d.blocking.sessions_blocked; $("b-blk").className = "badge " + (d.blocking.sessions_blocked ? "red" : "");
+  } catch (e) {}
+}
+const DOM_SEEN = {}, DOM_SIG = {};   // status from a domain page (full DMV check) wins over the wait-only overview signal for 2 minutes
+function setDomDot(slug, status, fromPage) {
+  if (fromPage) DOM_SEEN[slug] = {status, t: Date.now()};
+  else if (DOM_SEEN[slug] && Date.now() - DOM_SEEN[slug].t < 120000) status = DOM_SEEN[slug].status;
+  const e = $("d-" + slug); if (e) { e.className = "dstat " + (status || ""); e.title = status ? status + (fromPage || DOM_SEEN[slug] ? " (domain page check)" : " (live wait signals)") : ""; }
+}
+function cpuChart(rows) {
+  if (!rows.length) return "";
+  const W = 1200, H = 190, p = 34, bw = (W - p * 2) / rows.length;
+  const bars = rows.map((r, i) => { const x = p + i * bw, hs = (r.sql_cpu || 0) / 100 * (H - p * 2), ho = (r.other_cpu || 0) / 100 * (H - p * 2);
+    return `<rect x="${x}" y="${H - p - hs}" width="${bw - 2}" height="${hs}" fill="#2dd4bf"><title>${esc(r.sample_utc)} UTC · SQL ${r.sql_cpu}% · other ${r.other_cpu}%</title></rect>
+      <rect x="${x}" y="${H - p - hs - ho}" width="${bw - 2}" height="${ho}" fill="#64748b"/>`; }).join("");
+  const grid = [25, 50, 75, 100].map(v => `<line x1="${p}" x2="${W - p}" y1="${H - p - v / 100 * (H - p * 2)}" y2="${H - p - v / 100 * (H - p * 2)}" stroke="#22314f"/><text x="2" y="${H - p - v / 100 * (H - p * 2) + 4}" font-size="10" fill="#6b7fa0">${v}%</text>`).join("");
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto">${grid}${bars}<text x="${p}" y="${H - 8}" font-size="10" fill="#6b7fa0">${esc(rows[0].sample_utc.slice(11, 16))} UTC</text><text x="${W - p}" y="${H - 8}" text-anchor="end" font-size="10" fill="#6b7fa0">${esc(rows.at(-1).sample_utc.slice(11, 16))} UTC</text></svg>
+    <div class="legend"><span><i style="border-color:#2dd4bf"></i>SQL Server</span><span><i style="border-color:#64748b"></i>Other processes</span></div>`;
+}
+function tableHtml(t) {
+  if (t.chart === "cpu") return `<div class="card"><h3>${esc(t.title)}</h3>${cpuChart(t.rows)}</div>`;
+  const body = t.rows && t.rows.length ? `<table><tr>${t.columns.map(c => `<th>${esc(c[1])}</th>`).join("")}</tr>${t.rows.map(r => `<tr class="${t.level_col ? "lv-" + esc(r[t.level_col]) : ""}">${t.columns.map(c => { const v = r[c[0]];
+      return `<td class="${c[0] === "statement" ? "small" : ""}">${typeof v === "number" ? num(v, Number.isInteger(v) ? 0 : 1) : c[0] === "statement" ? `<code>${esc(v)}</code>` : esc(v)}</td>`; }).join("")}</tr>`).join("")}</table>`
+    : `<div class="muted small">${esc(t.empty || "Nothing to show.")}</div>`;
+  return `<div class="card"><h3>${esc(t.title)}</h3>${body}${t.note ? `<div class="small muted" style="margin-top:8px">${esc(t.note)}</div>` : ""}</div>`;
+}
+async function loadDomain(slug, quiet) {
+  if (!due(slug, quiet)) return;
+  const el = $("v-" + slug);
+  if (!quiet && !el.innerHTML) el.innerHTML = title(DOMAIN_LABEL[Object.keys(DOM_SLUG).find(k => DOM_SLUG[k] === slug)], "Reading live DMVs...") + `<div class="card muted">Loading...</div>`;
+  try {
+    const d = await getJSON("/api/domain/" + slug); setLive(true); setDomDot(slug, d.status, true);
+    const sig = JSON.stringify([d.status, d.tiles, d.findings, (d.tables || []).map(t => t.rows)]);
+    const changed = DOM_SIG[slug + DB] === undefined ? null : DOM_SIG[slug + DB] !== sig;
+    DOM_SIG[slug + DB] = sig;
+    const asOf = `As of ${new Date().toLocaleTimeString()} · refreshes every ${AUTO[slug] / 1000} s` +
+      (changed === false && !quiet ? " · <b>read again: nothing has changed</b>" : changed && !quiet ? " · <b>read again: updated</b>" : "");
+    const sev = {HOT: "HIGH", WATCH: "MEDIUM", OK: "LOW", INFO: "INFO"};
+    el.innerHTML = title(esc(d.label), esc(d.meaning) + `<div class="small" style="margin-top:2px">${asOf}</div>`, `<button id="dref">Refresh</button>`) +
+      (d.source === "demo" ? '<div class="banner demo">DEMO DATA · labelled sample values, not your server.</div>' : "") +
+      `<div class="card dhero ${esc(d.status)}"><span class="tag ${d.status === "HOT" ? "HIGH" : d.status === "WATCH" ? "MEDIUM" : d.status === "OK" ? "LOW" : "state"}">${esc(d.status)}</span>
+        <div class="h">${esc(d.headline)}</div>${d.reasons.length ? `<div class="small muted">Because: ${esc(d.reasons.join(" · "))}</div>` : `<div class="small muted">Nothing in this domain is outside its healthy range right now.</div>`}</div>
+      <div class="dtiles">${d.tiles.map(t => `<div class="dtile ${esc(t.level)}"><div class="label">${esc(t.label)}</div><div class="value">${esc(t.value)}</div><div class="sub">${esc(t.sub)}</div></div>`).join("")}</div>
+      ${d.findings.length ? `<div class="card"><h3>What to look at</h3>${d.findings.map(f => findingHtml({...f, kind: f.severity === "LOW" ? "Note" : f.severity})).join("")}</div>` : ""}
+      <div class="card"><h3>Waits in this domain</h3>${d.waits.map(w => findingHtml({severity: sev[w.level] || "INFO", kind: w.wait_type, text: w.text, start_here: w.next})).join("") || ""}
+        <div class="small muted">${esc(d.wait_note)}</div></div>
+      ${d.tables.map(tableHtml).join("")}
+      <div class="card"><h3>Where to look next</h3><ul>${d.next.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>
+      ${d.errors.length ? `<div class="banner bad small">Could not read: ${d.errors.map(esc).join(" · ")}</div>` : ""}`;
+    $("dref").onclick = e => { e.target.disabled = true; e.target.textContent = "Refreshing..."; loadDomain(slug); };
+  } catch (e) { setLive(false, e.message); if (!quiet) el.innerHTML = title(slug, "") + `<div class="banner bad">${esc(e.message)}</div>`; }
+}
+
+/* ================= router ================= */
+const VIEWS = {overview: loadOverview, incident: loadIncident, blocking: loadBlocking, long: loadLong, waits: loadWaits,
+  deadlocks: loadDeadlocks, qs: loadQS, v1: loadV1, alerts: loadAlerts, instances: loadInstances,
+  cpu: q => loadDomain("cpu", q), io: q => loadDomain("io", q), memory: q => loadDomain("memory", q),
+  tempdb: q => loadDomain("tempdb", q), log: q => loadDomain("log", q), connectivity: q => loadDomain("connectivity", q)};
+const AUTO = {overview: 10000, blocking: 5000, long: 10000, cpu: 20000, io: 20000, memory: 20000, tempdb: 20000, log: 30000, connectivity: 20000};
+let current = null, paused = false;
+const SCOPE_TEXT = {
+  overview: [1, "Blocking and long-running counts are for this database. Waits and the domain map are instance-wide: every database shares them."],
+  incident: [1, "The verdict is for the whole instance (waits, CPU and memory are shared). The database card shows how this database was involved."],
+  blocking: [1, "Sessions in this database, plus any session blocking them, even one working in another database."],
+  long: [1, "Requests running in this database."], qs: [1, "Query Store of this database."],
+  io: [1, "This database's data and log files only."], log: [1, "This database's transaction log only."],
+  cpu: [1, "Top CPU statements are filtered to this database; the CPU tiles are instance-wide."],
+  memory: [0], tempdb: [0], connectivity: [0], waits: [0], deadlocks: [0, "deadlocks are read from the instance's system_health session and listed for the whole instance."],
+  v1: [0, "the flight recorder holds RCA Toolkit captures for the whole instance."], alerts: [0, "alerts and the collector cover the whole instance."], instances: [0, "instances are managed as a whole."]};
+function renderScope() {
+  const t = SCOPE_TEXT[current];
+  $("scopebar").innerHTML = DB && t ? scopeChip(!!t[0], t[1]) : "";
+}
+function route() {
+  const v = (location.hash || "#overview").slice(1).split("?")[0];
+  current = VIEWS[v] ? v : "overview";
+  setTimeout(renderScope, 0);
+  document.querySelectorAll("nav a").forEach(a => a.classList.toggle("on", a.dataset.v === current));
+  document.querySelectorAll(".view").forEach(s => s.classList.toggle("on", s.id === "v-" + current));
+  closeDrawer();
+  if (!keepAsk) { $("askout").innerHTML = ""; $("askq").value = ""; }
+  keepAsk = false;
+  VIEWS[current]();
+}
+let keepAsk = false;
+window.addEventListener("hashchange", route);
+$("pause").onclick = e => { paused = !paused; e.target.textContent = paused ? "Resume" : "Pause"; };
+setInterval(() => { if (!paused && AUTO[current] && !$("drawer").classList.contains("on")) VIEWS[current](true); }, 5000);
+let lastAuto = {};
+function due(v, quiet) { if (!quiet) { lastAuto[v] = Date.now(); return true; } if (Date.now() - (lastAuto[v] || 0) >= AUTO[v]) { lastAuto[v] = Date.now(); return true; } return false; }
+
+/* ================= OVERVIEW ================= */
+async function loadOverview(quiet) {
+  if (!due("overview", quiet)) return;
+  const el = $("v-overview");
+  if (!quiet) el.innerHTML = title("Overview", "Is anything wrong right now, and what happened recently?") + `<div class="card muted">Loading...</div>`;
+  try {
+    const d = await getJSON("/api/overview"); setLive(true);
+    $("server").textContent = d.server;
+    $("b-blk").textContent = d.blocking.sessions_blocked; $("b-blk").className = "badge " + (d.blocking.sessions_blocked ? "red" : "");
+    $("b-long").textContent = d.long_running.length; $("b-long").className = "badge " + (d.long_running.length ? "amber" : "");
+    $("b-dl").textContent = d.deadlocks_24h; $("b-dl").className = "badge " + (d.deadlocks_24h ? "amber" : "");
+    $("b-inc").textContent = d.incidents.length; $("b-inc").className = "badge " + (d.incidents.length ? "red" : "");
+    const topW = d.waits.top[0];
+    const ld = d.live_domains;
+    const nodes = Object.fromEntries(ld.domains.map(x => [x.key, {on: !!x.level, color: x.data ? roleColor(x.level) : "#6b5f9e", line2: x.level || (x.data ? "QUIET" : "NO DATA"), tip: `${x.label}: ${x.signals.join("; ") || (x.data ? "quiet" : "no baseline yet: not evaluated")}`}]));
+    const col = d.collector || {}; const ci = col.instance || {};
+    const fresh = col.demo ? "demo data" : (ci.last_run_utc ? `collector last stored ${esc(ci.last_run_utc.slice(11, 16))} UTC${ci.last_error ? " · ERROR: " + esc(ci.last_error) : ""}` : "collector has not stored this instance yet");
+    const inc = d.incidents[0];
+    el.innerHTML = title("Overview", "Is anything wrong right now, and what happened recently?") +
+      `<div class="kpis">${kpi("Blocking", d.blocking.detected ? "BLOCKING" : "CLEAR", d.blocking.detected ? "c-HIGH" : "c-CLEAR", `${d.blocking.sessions_blocked} session(s) waiting`, "blocking")}
+        ${kpi("Long-running (30s+)", d.long_running.length, d.long_running.length ? "c-MEDIUM" : "c-CLEAR", d.long_running[0] ? `longest ${fmt(d.long_running[0].elapsed_sec)}` : "none", "long")}
+        ${kpi("Deadlocks (24h)", d.deadlocks_24h, d.deadlocks_24h ? "c-MEDIUM" : "c-CLEAR", "from system_health", "deadlocks")}
+        ${kpi("Top wait now", topW ? esc(topW.category) : "-", "", topW ? `${esc(topW.wait_type)} · ${topW.pct}%` : "", "waits")}
+        ${kpi("Incidents (24h)", d.incidents.length, d.incidents.length ? "c-HIGH" : "c-CLEAR", inc ? esc(inc.label) : "none detected", "incident")}</div>
+      <div class="row2">
+        <div class="card map"><h3>Live picture · seven domains × certified causal topology</h3>${mapSvg(nodes, ld.edges)}${LEGEND}
+          <div class="small muted" style="margin-top:8px">${esc(ld.note)} · <span class="${ci.last_error ? "c-HIGH" : ""}">Evidence: ${fresh}</span></div></div>
+        <div>
+          <div class="card"><h3>What the live signals say</h3>${ld.hints.map(h => findingHtml({severity: "HIGH", kind: "Correlation", text: h})).join("") ||
+             '<div class="muted small">No two related domains are elevated together right now.</div>'}
+             ${ld.busiest ? findingHtml({severity: ld.busiest.level === "OK" ? "LOW" : ld.busiest.level === "HOT" ? "HIGH" : "MEDIUM", kind: "Where the waiting is", text: ld.busiest.summary}) : ""}
+             ${d.waits.cpu_hint ? findingHtml({severity: "MEDIUM", kind: "CPU", text: d.waits.cpu_hint}) : ""}
+             ${ld.domains.filter(x => x.level).map(x => findingHtml({severity: x.level === "HOT" ? "HIGH" : "MEDIUM", kind: x.label, text: x.signals.join("; ")})).join("")}</div>
+          <div class="card"><h3>Latest incident</h3>${inc ? `<div class="inc" data-inc="0"><b>${esc(localHM(inc.start_utc))} → ${esc(localHM(inc.end_utc))}</b> <span class="small muted">local · ${esc(inc.start_utc.slice(0, 10))} · ${esc(inc.start_utc.slice(11, 16))}–${esc(inc.end_utc.slice(11, 16))} UTC</span><div class="small">${esc(inc.label)}</div><div class="small" style="color:var(--teal);margin-top:4px">Analyze root cause ›</div></div>` : '<div class="muted small">No incident detected in the last 24 hours.</div>'}</div>
+        </div></div>`;
+    bindGo(el); bindMap(el);
+    ld.domains.forEach(x => { if (DOM_SLUG[x.key] !== "blocking") setDomDot(DOM_SLUG[x.key], x.level || (x.data ? "OK" : "")); });
+    el.querySelectorAll("[data-inc]").forEach(x => x.onclick = () => { pendingWindow = d.incidents[0]; location.hash = "incident"; });
+  } catch (e) { setLive(false, e.message); if (!quiet) el.innerHTML = title("Overview", "") + `<div class="banner bad">Could not load: ${esc(e.message)}</div>`; }
+}
+
+/* ================= INCIDENT ANALYSIS ================= */
+let pendingWindow = null, incidentList = [];
+const KIND = {CAUSAL_EDGE:"Certified causal edge", CAUSAL_EDGE_CONTEXT:"Edge · context only", REFERENCE_ONLY:"Reference-only", VICTIMS_NOT_CULPRITS:"Victims, not culprits",
+  PARAMETER_SNIFFING:"Parameter sniffing", SPILL:"TempDB spill", OPEN_TRANSACTION:"Open transaction", SHARED_EXECUTION:"One execution, several causes",
+  ENGINE_PRECEDENCE:"Engine precedence", BLAST_RADIUS:"Blast radius", WINNER_IS_VICTIM:"Winner is a blocked victim", WINNER_IS_HEAD:"Winner is head blocker",
+  LINEAGE_NOTE:"Lineage transparency", PARAMETER_DIVERGENCE:"Parameter divergence", SYSTEM_STATEMENT:"Engine-internal statement",
+  TEMPORAL_PRECEDENCE:"What started first", CONTRADICTION:"Contradictory timing", INCONCLUSIVE:"Inconclusive: engine abstains", PARTIAL_EVIDENCE:"Partial evidence"};
+const toLocalInput = utc => { const d = new Date(utc.replace(" ", "T") + "Z"); const p = n => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
+const toUtc = local => { const d = new Date(local); return d.toISOString().slice(0, 19).replace("T", " "); };
+async function loadIncident() {
+  const el = $("v-incident");
+  el.innerHTML = title("Incident analysis", "Pick a detected incident or any time window: the engine correlates everything the collector stored for it.") +
+    `<div class="rca-layout"><aside>
+       <div class="card"><h3>Any window (your local time)</h3>
+         <div class="small muted">Type it</div><input id="w-txt" placeholder="yesterday 3pm to 3:30, last 45 minutes" style="width:100%">
+         <div class="small" id="w-msg" style="margin:4px 0 8px;color:var(--muted)">Or pick exact times:</div>
+         <div class="small muted">From</div><input id="w-b" type="datetime-local" style="width:100%">
+         <div class="small muted" style="margin-top:6px">To</div><input id="w-e" type="datetime-local" style="width:100%">
+         <button class="btn primary" id="w-go" style="margin-top:10px;width:100%">Analyze window</button></div>
+       <h3>Detected incidents · last 24h</h3><div id="inc-list" class="small muted">Loading...</div></aside>
+     <div id="inc-body"><div class="card muted">Select an incident.</div></div></div>`;
+  $("w-go").onclick = () => { if ($("w-txt").value.trim()) return whenGo(); const b = $("w-b").value, e = $("w-e").value; if (b && e) analyze(toUtc(b), toUtc(e)); };
+  $("w-txt").addEventListener("keydown", e => { if (e.key === "Enter") whenGo(); });
+  try {
+    const d = await getJSON("/api/incidents?hours=24"); incidentList = d.incidents;
+    $("inc-list").innerHTML = (d.source === "demo" ? '<div class="banner demo small">Demo incident</div>' : "") +
+      (d.incidents.map((x, i) => `<div class="inc" data-i="${i}"><b>${esc(localHM(x.start_utc))} → ${esc(localHM(x.end_utc))}</b> <span class="small muted">local · ${esc(x.start_utc.slice(11, 16))}–${esc(x.end_utc.slice(11, 16))} UTC · ${esc(x.start_utc.slice(0, 10))}</span><div class="small">${esc(x.label)}</div></div>`).join("") || "No incidents detected. The collector stores data every minute; problems will appear here.");
+    $("inc-list").querySelectorAll("[data-i]").forEach(x => x.onclick = () => openWindow(d.incidents[+x.dataset.i], x));
+    const w = pendingWindow || d.incidents[0]; pendingWindow = null;
+    if (w) { const k = d.incidents.findIndex(x => x.start_utc === w.start_utc && x.end_utc === w.end_utc); openWindow(w, k >= 0 ? $("inc-list").querySelector(`[data-i="${k}"]`) : null); }
+  } catch (e) { $("inc-list").textContent = "Could not load incidents: " + e.message; }
+}
+async function whenGo() {
+  const txt = $("w-txt").value.trim(); if (!txt) return;
+  try {
+    const w = await getJSON("/api/when?text=" + encodeURIComponent(txt));
+    $("w-msg").innerHTML = `Read as <b>${esc(w.label)}</b>: ${esc(w.begin_local)} → ${esc(w.end_local)}`;
+    $("w-b").value = toLocalInput(w.begin_utc); $("w-e").value = toLocalInput(w.end_utc);
+    document.querySelectorAll("#inc-list .inc").forEach(x => x.classList.remove("on"));
+    analyze(w.begin_utc, w.end_utc);
+  } catch (e) { $("w-msg").innerHTML = `<span style="color:var(--amber)">${esc(e.message)}</span>`; }
+}
+function openWindow(w, node) {
+  document.querySelectorAll("#inc-list .inc").forEach(x => x.classList.toggle("on", x === node));
+  $("w-b").value = toLocalInput(w.start_utc); $("w-e").value = toLocalInput(w.end_utc);
+  analyze(w.start_utc, w.end_utc);
+}
+function timelineSvg(tl) {
+  if (!tl.length) return "";
+  const W = 760, H = 150, pad = 26, n = tl.length, bw = Math.max(4, (W - pad*2) / n - 3);
+  const cols = {BLOCKING_WAIT_CHAIN:"#f43f5e", IO_STORAGE_LATENCY:"#60a5fa", CPU_SCHEDULER:"#2dd4bf", MEMORY_PRESSURE:"#a78bfa", TEMPDB_PRESSURE:"#f59e0b", TRANSACTION_LOG_PRESSURE:"#eab308", CONNECTIVITY_PRESSURE:"#94a3b8"};
+  const tot = tl.map(t => Object.values(t.domains).reduce((a, b) => a + b, 0)); const max = Math.max(1, ...tot);
+  let bars = "";
+  tl.forEach((t, i) => { let y = H - pad; const x = pad + i * ((W - pad*2) / n);
+    for (const [dom, ms] of Object.entries(t.domains)) { const h = ms / max * (H - pad*2); y -= h;
+      bars += `<rect x="${x}" y="${y}" width="${bw}" height="${h}" fill="${cols[dom] || "#64748b"}"><title>${esc(t.t)} · ${esc(DOMAIN_LABEL[dom] || dom)}: ${num(ms/1000, 1)}s waited</title></rect>`; }
+    if (t.blocked) bars += `<circle cx="${x + bw/2}" cy="${pad - 8}" r="4" fill="#f43f5e"><title>${t.blocked} blocked</title></circle>`;
+    if (t.long) bars += `<rect x="${x}" y="${H - pad + 4}" width="${bw}" height="4" fill="#f59e0b"><title>${t.long} long-running</title></rect>`; });
+  const leg = Object.entries(cols).map(([k, c]) => `<span><i style="border-color:${c}"></i>${esc(DOMAIN_LABEL[k])}</span>`).join("");
+  return `<svg viewBox="0 0 ${W} ${H}">${bars}<text x="${pad}" y="12" fill="#6b7fa0" font-size="10">● blocked sessions</text><text x="${W - 190}" y="${H - 4}" fill="#6b7fa0" font-size="10">▬ long-running present</text>
+    <text x="${pad}" y="${H - 4}" fill="#6b7fa0" font-size="10">${esc(tl[0].t.slice(11, 16))}</text><text x="${W - pad - 30}" y="12" fill="#6b7fa0" font-size="10">${esc(tl[tl.length-1].t.slice(11, 16))}</text></svg><div class="legend">${leg}</div>`;
+}
+async function analyze(b, e) {
+  const body = $("inc-body"); body.innerHTML = `<div class="card muted">Correlating ${esc(b)} → ${esc(e)} UTC...</div>`;
+  try {
+    const a = await getJSON(`/api/incident?begin=${encodeURIComponent(b)}&end=${encodeURIComponent(e)}`);
+    if (a.error) { body.innerHTML = `<div class="card">${esc(a.message)}</div>`; return; }
+    const v = a.verdict;
+    const heads = a.head_blockers.length ? `<table><tr><th>Head</th><th>Who</th><th>Pattern</th><th>Max blocked</th><th>Longest wait</th><th>Open tran</th><th>Statement</th></tr>
+      ${a.head_blockers.map(h => `<tr><td><b style="color:var(--red)">${esc(h.session_id)}</b></td><td class="small">${esc(h.login)}<br>${esc(h.host)}<br>${esc(h.program)}</td><td class="small">${esc(h.pattern)}</td><td>${esc(h.max_blocked)}</td><td class="wait">${fmt(h.max_wait_sec)}</td><td>${fmt(h.max_tran_age_sec)}</td><td><pre>${esc(h.statement)}</pre></td></tr>`).join("")}</table>` : '<div class="muted small">No blocking chain in this window.</div>';
+    const qs = a.queries.length ? a.queries.map(q => `<div class="txn"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
+        <div><b>Session ${esc(q.session_id)}</b> · ${esc(q.object || "ad hoc")} · ${esc(q.database)} · ran ${fmt(q.max_elapsed_sec)} ${q.blocked_by ? `<span class="tag state">blocked by ${esc(q.blocked_by)}: victim</span>` : ""}</div>
+        ${q.has_plan ? `<button data-sp="${q.snapshot_id}:${q.session_id}">Interpret plan</button>` : '<span class="small muted">no plan stored</span>'}</div>
+        <div class="small muted">${esc(q.login)} · ${esc(q.program)} · CPU ${num(q.max_cpu_ms/1000, 1)}s · reads ${num(q.max_reads)} · waits ${esc(q.waits.join(", ") || "none")}</div>
+        <pre>${esc(q.statement)}</pre>${q.plan_summary ? `<p class="small" style="margin:8px 0 4px"><b>Plan:</b> ${esc(q.plan_summary)}</p>` : ""}${q.plan_findings.map(f => findingHtml(f)).join("")}</div>`).join("") : '<div class="muted small">No long-running query in this window.</div>';
+    const dls = a.deadlocks.length ? a.deadlocks.map(x => `<div class="finding HIGH"><span class="k">Deadlock · ${esc(x.event_utc)} UTC · victim ${esc(x.victim)}</span>${esc(x.summary)}<ul class="small">${x.story.map(s => `<li>${esc(s)}</li>`).join("")}</ul></div>`).join("") : '<div class="muted small">No deadlock in this window.</div>';
+    body.innerHTML = `${a.source === "demo" ? '<div class="banner demo"><b>DEMO INCIDENT</b> · synthetic 20-minute window built from labelled demo data. With the collector running, real incidents appear here.</div>' : ""}
+      <div class="card hero" style="border-left-color:${v.role === "INCONCLUSIVE" ? "var(--violet)" : v.confidence === "HIGH" ? "var(--red)" : "var(--amber)"}"><div>
+        <h3>Root cause · ${esc(a.engine)}</h3>
+        ${v.role === "INCONCLUSIVE" ? `<div><span class="tag MEDIUM">INCONCLUSIVE</span> <span class="tag INFO">evidence ${esc(a.evidence_coverage.status)} · ${a.evidence_coverage.coverage_pct}%</span></div>
+          <div class="cause">Inconclusive: the engine abstains</div><div class="small">${esc(v.evidence.join(" "))}</div>`
+        : `<div><span class="tag t-${v.role}">${v.role}</span> <span class="tag ${v.confidence}">${v.confidence}</span> <span class="tag INFO">score ${v.score}</span> <span class="tag ${a.evidence_coverage.status === "FULL" ? "OK" : "MEDIUM"}">evidence ${esc(a.evidence_coverage.status)} · ${a.evidence_coverage.coverage_pct}%</span></div>
+        <div class="cause">${esc(v.display)}</div><div class="small">${esc(v.evidence.join(" · "))}</div>`}
+        <div class="small muted" style="margin-top:8px">${esc(a.server)} · ${esc(a.begin_utc)} → ${esc(a.end_utc)} UTC · ${a.evidence_coverage.snapshots}/${a.evidence_coverage.expected_snapshots} collections${a.evidence_coverage.gaps.length ? " · gaps: " + esc(a.evidence_coverage.gaps.join(", ")) : ""}</div></div></div>
+      ${a.database_impact ? `<div class="card dhero ${a.database_impact.involved ? "WATCH" : "OK"}"><h3>Database ${esc(a.database_impact.database)} in this incident</h3>
+        <div class="h" style="font-size:15px">${a.database_impact.involved ? "Involved" : "Not involved in the recorded blocking or long-running requests"}</div>
+        <ul>${a.database_impact.lines.map(x => `<li>${esc(x)}</li>`).join("")}</ul><div class="small muted">${esc(a.database_impact.note)}</div></div>` : ""}
+      ${a.sequence.length ? `<div class="card"><h3>What started first</h3><div class="toolbar">${[...new Set(a.sequence.map(x => x.group ?? 0))].map((g, i) => { const m = a.sequence.filter(x => (x.group ?? 0) === g);
+          return `${i ? '<span class="muted">→</span>' : ""}<span class="step"><b>${i + 1}</b>${m.map(x => esc(x.label)).join(" + ")} · ${esc(m[0].first_seen_utc.slice(11, 16))} UTC</span>`; }).join("")}</div>
+        ${a.sequence.some((x, i) => i && x.group === a.sequence[i - 1].group) ? '<div class="small muted" style="margin-top:6px">Domains joined with + appeared in the same collection: their order cannot be told apart.</div>' : ""}</div>` : ""}
+      <div class="row2"><div><div class="card map"><h3>Correlation map</h3>${mapSvg(nodesFromCoverage(a.coverage), a.edges)}${LEGEND}</div>
+          <div class="card"><h3>Investigation order</h3><div class="order">${a.investigation_order.map((s, i) => `<span class="step"><b>${i + 1}</b>${esc(s)}</span>`).join("") || "-"}</div></div></div>
+        <div class="card"><h3>Correlation findings</h3>${a.findings.map(f => findingHtml(f, KIND)).join("") || '<div class="muted small">-</div>'}</div></div>
+      <div class="card"><h3>Supported causes</h3><div class="cards">${a.causes.map(c => `<div class="ccard ${c.role}"><span class="tag t-${c.role}">${c.role}</span> <span class="tag ${c.confidence}">${c.confidence}</span> <span class="tag INFO">score ${c.score}</span>
+          <h4>${esc(c.display)}</h4><div class="small muted">evidence: ${esc(c.evidence_types.join(", "))}</div><ul class="small">${c.evidence.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("") || '<div class="muted small">None.</div>'}</div></div>
+      <div class="card"><h3>Why the other domains were not chosen</h3><table><tr><th>Domain</th><th>Status</th><th>Reason</th></tr>
+        ${a.ruled_out.map(r => `<tr><td>${esc(r.label)}</td><td><span class="tag ${r.status === "CONTRIBUTING" ? "MEDIUM" : r.status === "NO DATA" ? "state" : "OK"}">${esc(r.status)}</span></td><td class="small">${esc(r.reason)}</td></tr>`).join("")}</table></div>
+      <div class="card timeline"><h3>Timeline · wait time by domain per collection</h3>${timelineSvg(a.timeline)}</div>
+      <div class="card"><h3>Top waits in the window</h3><table><tr><th>Wait</th><th>Domain</th><th>Share</th><th>Meaning</th></tr>
+        ${a.top_waits.map(w => `<tr><td><code>${esc(w.wait_type)}</code></td><td>${esc(DOMAIN_LABEL[w.domain] || "Other")}</td><td style="width:22%"><div style="display:flex;gap:8px;align-items:center"><div class="bar" style="flex:1"><i style="width:${w.pct}%"></i></div><b>${w.pct}%</b></div></td><td class="small">${esc(w.meaning)}</td></tr>`).join("")}</table></div>
+      <div class="card"><h3>Head blockers</h3>${heads}</div>
+      <div class="card"><h3>Long-running queries and their plans</h3>${qs}</div>
+      <div class="card"><h3>Deadlocks</h3>${dls}</div>
+      <div class="card"><h3>Plain-English explanation</h3>${a.narrative.map(p => `<p style="margin:0 0 9px">${esc(p)}</p>`).join("")}</div>
+      <div class="guard">&#128274; Diagnosis only. Nothing was killed, forced, indexed or reconfigured.</div>`;
+    body.querySelectorAll("[data-sp]").forEach(x => x.onclick = () => { const [s, sid] = x.dataset.sp.split(":"); showStoredPlan(s, sid); });
+  } catch (err) { body.innerHTML = `<div class="banner bad">Could not analyze: ${esc(err.message)}</div>`; }
+}
+
+/* ================= LIVE BLOCKING ================= */
+const PATTERN = {WAITFOR_INSIDE_OPEN_TRANSACTION:"Transaction left open during a WAITFOR delay", IDLE_SESSION_WITH_OPEN_TRANSACTION:"Idle session holding an open transaction", ACTIVE_LONG_RUNNING_STATEMENT:"Long-running statement holding locks", OTHER:"Root cause under review"};
+function flatten(n, out = []) { for (const c of n.blocking || []) { out.push(c); flatten(c, out); } return out; }
+function chainHtml(c, i) {
+  const h = c.head_blocker, vs = flatten(h), maxW = Math.max(1, ...vs.map(v => v.wait_sec || 0));
+  return `<section class="chain ${c.severity}"><div class="chain-head"><h2>Chain ${i + 1} · ${esc(PATTERN[c.diagnosis.pattern] || c.diagnosis.pattern)}</h2>
+    <div><span class="tag ${c.severity}">${c.severity}</span> <span class="pill">${c.sessions_blocked_total} blocked · longest wait ${fmt(c.max_wait_sec)}</span></div></div>
+    <div class="grid2"><div class="col"><h3>Head blocker (root cause)</h3><div class="headcard">
+      <div class="spid">SPID ${esc(h.session_id)} <span class="tag state">${esc(h.session_status)}</span></div>
+      <div class="facts"><div><span>Login</span>${esc(h.login)}</div><div><span>Host</span>${esc(h.host)}</div><div><span>Program</span>${esc(h.program)}</div><div><span>Database</span>${esc(h.database)}</div>
+        <div><span>Transaction open for</span>${fmt(h.transaction_age_sec)}</div><div><span>Idle for</span>${fmt(h.idle_sec)}</div><div><span>Open transactions</span>${esc(h.open_transactions)}</div><div><span>Locks held</span>${esc(h.locks_held)}</div></div>
+      <h3 style="margin-top:10px">${h.current_statement ? "Running now" : "Last statement it ran"}</h3><pre>${esc(h.current_statement || h.last_batch_text)}</pre></div>
+      <h3 style="margin-top:16px">Blocked sessions</h3>${vs.map(v => `<div class="victim" style="padding-left:${(v.chain_level - 1) * 26}px"><div class="who">└─ ${esc(v.session_id)}</div>
+        <div><div>${esc(v.wait_type)} <span class="obj">(${esc(v.wait_lock_mode)} lock) · blocked by ${esc(v.blocked_by)} · ${esc(v.program)}</span></div><div class="obj">${esc(v.waiting_on_object || v.wait_resource)}</div>
+        <div class="bar" style="margin-top:6px"><i style="width:${Math.max(3, (v.wait_sec || 0) / maxW * 100)}%"></i></div></div><div class="wait">${fmt(v.wait_sec)}</div></div>`).join("")}</div>
+    <div class="col"><h3>Findings</h3><ul>${c.diagnosis.findings.map(f => `<li>${esc(f)}</li>`).join("")}</ul>
+      <h3 style="margin-top:16px">Suggested actions</h3><ol>${c.diagnosis.suggested_actions.map(a => `<li>${esc(a)}</li>`).join("")}</ol>
+      <div class="approval">&#128274; Read-only. KILL is never run by this console; it needs human approval.</div></div></div></section>`;
+}
+let blkView = localStorage.getItem("rcacc.blkview") || "list", sessMode = "blocking", SESS = [];
+const blkTabs = () => `<div class="subtabs" style="margin:0"><button data-bv="list" class="${blkView === "list" ? "on" : ""}">Who blocks whom (session list)</button><button data-bv="chains" class="${blkView === "chains" ? "on" : ""}">Chains &amp; diagnosis</button></div>`;
+function bindBlkTabs(el) { el.querySelectorAll("[data-bv]").forEach(b => b.onclick = () => { blkView = b.dataset.bv; try { localStorage.setItem("rcacc.blkview", blkView); } catch (x) {} loadBlocking(); }); }
+function showKill(sid) {
+  const r = SESS.find(x => x.session_id === sid); if (!r || !r.kill_script) return;
+  openDrawer(`<h3>Kill script · head blocker session ${sid}</h3>
+    <div class="banner bad"><b>The application owner must approve before this is run.</b> Record who approved and the ticket in the script header. KILL rolls back the session's open work, and the rollback can take as long as the work already done.</div>
+    <ol class="small" style="margin:0 0 10px"><li>Get approval from the owner of <b>${esc(r.program_name || "the application")}</b> (${esc(r.host_name)} · ${esc(r.ip_address || "no IP")} · ${esc(r.login_name)}).</li>
+      <li>Copy the script into SSMS connected to the same instance, run step 1 and check it is still the same session.</li>
+      <li>Remove the <code>--</code> in front of <code>KILL ${sid};</code> and run it. Then watch the rollback with <code>KILL ${sid} WITH STATUSONLY</code>.</li></ol>
+    <div class="toolbar" style="margin-bottom:8px"><button class="btn primary" id="kcopy">Copy script</button><span class="small muted" id="kmsg"></span></div>
+    <pre style="max-height:none">${esc(r.kill_script)}</pre>
+    <div class="guard">This console never runs KILL. It only writes the script for a person to run after approval.</div>`);
+  $("kcopy").onclick = async () => { try { await navigator.clipboard.writeText(r.kill_script); $("kmsg").textContent = "Copied. Paste into SSMS."; }
+    catch (e) { $("kmsg").textContent = "Select the text below and press Ctrl+C."; } };
+}
+function sessionTable(d) {
+  const roleTag = r => r.role === "HEAD BLOCKER" ? '<span class="tag HIGH">head blocker</span>' : r.role === "BLOCKED" ? '<span class="tag MEDIUM">blocked</span>' : r.role === "BLOCKING" ? '<span class="tag HIGH">blocking</span>' : `<span class="tag state">${esc(r.role.toLowerCase())}</span>`;
+  if (!d.sessions.length) return `<div class="clear"><div class="big">&#10003; ${sessMode === "blocking" ? "No blocking" : "No sessions"}</div><p>${sessMode === "blocking" ? "No session is blocked or blocking right now." : "Nothing to show."}</p></div>`;
+  return `<div class="card" style="overflow:auto"><table><tr><th>Session</th><th>Role</th><th>Blocked by</th><th>Blocking</th><th>Duration</th><th>Application</th><th>Host / IP address</th><th>Login</th><th>Database</th><th>Wait</th><th style="min-width:280px">Query text</th><th>Kill script</th></tr>
+    ${d.sessions.map(r => `<tr class="${r.is_head_blocker ? "lv-HOT" : r.blocked_by ? "lv-WATCH" : ""}"><td><b class="who">${esc(r.session_id)}</b></td><td>${roleTag(r)}${r.other_database ? `<div class="small muted">in ${esc(r.database_name)}, blocking ${esc(DB)}</div>` : ""}</td>
+      <td>${r.blocked_by ? `<b class="who">${esc(r.blocked_by)}</b>` : "-"}</td><td>${r.blocking_count ? `<b>${r.blocking_count}</b> session(s)` : "-"}</td>
+      <td><b>${esc(r.duration)}</b><div class="small muted">${esc(r.duration_what)}</div></td><td>${esc(r.program_name)}</td>
+      <td>${esc(r.host_name)}<div class="small muted">${esc(r.ip_address || "-")}</div></td><td>${esc(r.login_name)}</td><td>${esc(r.database_name)}</td>
+      <td>${r.wait_type ? `<span class="wait">${esc(r.wait_type)}</span><div class="small muted">${esc(r.wait_resource || "")}</div>` : "-"}</td>
+      <td class="small"><code title="${esc(r.query_text)}">${esc(r.query_text.length > 220 ? r.query_text.slice(0, 220) + "…" : r.query_text)}</code>${r.object_name ? `<div class="muted">${esc(r.object_name)}</div>` : ""}</td>
+      <td>${r.kill_script ? `<button class="btn" data-kill="${r.session_id}">KILL script</button>` : r.blocked_by ? '<span class="small muted">victim: killing it does not clear the block</span>' : "-"}</td></tr>`).join("")}</table></div>
+    <div class="guard">${esc(d.note)} The application owner must approve before any session is killed.</div>`;
+}
+async function loadBlocking(quiet) {
+  if (!due("blocking", quiet)) return;
+  const el = $("v-blocking");
+  if (blkView === "list") {
+    try {
+      const d = await getJSON("/api/sessions?mode=" + sessMode); setLive(true); SESS = d.sessions;
+      el.innerHTML = title("Who is blocking", "One row per session: who blocks whom, for how long, from which application and address. Refreshes every 5 seconds.",
+          blkTabs() + `<select id="smode">${[["blocking", "Blocking only"], ["active", "Running or holding a transaction"], ["all", "All user sessions"]].map(([v, l]) => `<option value="${v}" ${v === sessMode ? "selected" : ""}>${l}</option>`).join("")}</select>`) +
+        (d.source === "demo" ? '<div class="banner demo">DEMO DATA · labelled sample sessions.</div>' : "") +
+        `<div class="kpis">${kpi("Head blockers", d.head_blockers, d.head_blockers ? "c-HIGH" : "c-CLEAR")}${kpi("Sessions blocked", d.blocked, d.blocked ? "c-HIGH" : "c-CLEAR")}${kpi("Longest blocked", fmt(Math.max(0, ...d.sessions.filter(r => r.blocked_by).map(r => r.duration_sec || 0))), d.blocked ? "c-MEDIUM" : "c-CLEAR")}${kpi("Rows shown", d.sessions.length)}${kpi("View", sessMode)}</div>` +
+        sessionTable(d);
+      bindBlkTabs(el);
+      $("smode").onchange = e => { sessMode = e.target.value; loadBlocking(); };
+      el.querySelectorAll("[data-kill]").forEach(b => b.onclick = () => showKill(+b.dataset.kill));
+    } catch (e) { setLive(false, e.message); if (!quiet) el.innerHTML = title("Who is blocking", "", blkTabs()) + `<div class="banner bad">${esc(e.message)}</div>`; bindBlkTabs(el); }
+    return;
+  }
+  try {
+    const d = await getJSON("/api/snapshot"); setLive(true); $("server").textContent = d.server_name;
+    const chains = d.chains || [], longest = Math.max(0, ...chains.map(c => c.max_wait_sec || 0));
+    el.innerHTML = title("Who is blocking", "Live head blockers, victims and what to do. Refreshes every 5 seconds.", blkTabs() + `<a class="btn" href="${withInst("/api/alerts/preview")}" target="_blank">Preview alert email ↗</a>`) +
+      `<div class="kpis">${kpi("Status", chains.length ? "BLOCKING" : "CLEAR", chains.length ? "c-HIGH" : "c-CLEAR")}${kpi("Chains", d.chain_count)}${kpi("Sessions blocked", d.sessions_blocked_total, d.sessions_blocked_total ? "c-HIGH" : "c-CLEAR")}${kpi("Longest wait", fmt(longest), longest ? "c-MEDIUM" : "c-CLEAR")}${kpi("Worst severity", chains[0] ? chains[0].severity : "NONE", "c-" + (chains[0] ? chains[0].severity : "NONE"))}</div>` +
+      (chains.length ? chains.map(chainHtml).join("") : `<div class="clear"><div class="big">&#10003; No blocking</div><p>No session on <b>${esc(d.server_name)}</b> is waiting on another session right now.</p></div>`);
+    bindBlkTabs(el);
+  } catch (e) { setLive(false, e.message); if (!quiet) el.innerHTML = title("Who is blocking", "") + `<div class="banner bad">${esc(e.message)}</div>`; }
+}
+
+/* ================= LONG-RUNNING ================= */
+let longMin = 30;
+async function loadLong(quiet) {
+  if (!due("long", quiet)) return;
+  const el = $("v-long");
+  try {
+    const d = await getJSON(`/api/long?min=${longMin}`); setLive(true);
+    el.innerHTML = title("Long-running queries & plans", "Requests running right now. Interpret plan fetches the live plan (actual rows so far when available) and explains it.",
+      `<span class="small muted">Running at least</span><select id="lmin">${[5, 30, 60, 300, 900].map(s => `<option value="${s}" ${s === longMin ? "selected" : ""}>${fmt(s)}</option>`).join("")}</select>`) +
+      (d.source === "demo" ? '<div class="banner demo">DEMO DATA · labelled sample requests and plan.</div>' : "") +
+      (d.queries.length ? d.queries.map(q => `<div class="card"><div style="display:flex;justify-content:space-between;gap:12px;align-items:center">
+        <div><b style="font-size:15px">Session ${esc(q.session_id)}</b> · ${esc(q.object_name || "ad hoc")} · ${esc(q.database_name)} · <span class="wait">${fmt(q.elapsed_sec)}</span> ${q.blocking_session_id ? `<span class="tag state">blocked by ${esc(q.blocking_session_id)}</span>` : ""}</div>
+        <button class="btn primary" data-plan="${q.session_id}">Interpret plan</button></div>
+        <div class="tfacts"><div><b>${esc(q.status)}</b>Status</div><div><b>${esc(q.wait_type || "none")}</b>Wait</div><div><b>${num((q.cpu_ms || 0)/1000, 1)}s</b>CPU</div><div><b>${num(q.logical_reads)}</b>Logical reads</div><div><b>${num((q.granted_kb || 0)/1024, 1)} MB</b>Memory grant</div><div><b>${esc(q.dop)}</b>DOP</div></div>
+        <div class="small muted">${esc(q.login_name)} · ${esc(q.host_name)} · ${esc(q.program_name)} · started ${esc(q.start_time)}</div>
+        <pre>${esc(q.statement_text)}</pre>${q.hints.map(h => findingHtml({severity: "MEDIUM", kind: "Hint", text: h})).join("")}</div>`).join("")
+        : `<div class="clear"><div class="big">&#10003; Nothing running longer than ${fmt(longMin)}</div></div>`);
+    $("lmin").onchange = e => { longMin = +e.target.value; loadLong(); };
+    el.querySelectorAll("[data-plan]").forEach(b => b.onclick = () => showLivePlan(b.dataset.plan));
+  } catch (e) { setLive(false, e.message); if (!quiet) el.innerHTML = title("Long-running queries & plans", "") + `<div class="banner bad">${esc(e.message)}</div>`; }
+}
+
+/* ================= WAITS ================= */
+let waitView = "delta";
+async function loadWaits() {
+  const el = $("v-waits");
+  el.innerHTML = title("Wait statistics", "What SQL Server is waiting on, in plain English.") + `<div class="card muted">Reading wait statistics...</div>`;
+  try {
+    const d = await getJSON("/api/waits");
+    const rows = waitView === "delta" && d.delta.length ? d.delta : d.cumulative;
+    const share = Object.entries(d.domain_share_pct).sort((a, b) => b[1] - a[1]);
+    el.innerHTML = title("Wait statistics", esc(d.note), `<div class="subtabs" style="margin:0"><button data-wv="delta" class="${waitView === "delta" ? "on" : ""}">Since last refresh${d.interval_sec ? " (" + fmt(d.interval_sec) + ")" : ""}</button><button data-wv="cum" class="${waitView !== "delta" ? "on" : ""}">Since startup</button></div><button id="wref">Refresh</button>`) +
+      (d.source === "demo" ? '<div class="banner demo">DEMO DATA · labelled sample wait statistics.</div>' : "") +
+      `<div class="row2"><div class="card"><h3>Top waits</h3><table><tr><th>Wait type</th><th>Category</th><th style="width:20%">Share</th><th>Avg wait</th><th>What it means → where to look</th></tr>
+        ${rows.map(w => `<tr><td><code>${esc(w.wait_type)}</code></td><td>${esc(w.category)}<div class="small muted">${esc(DOMAIN_LABEL[w.domain] || "")}</div></td>
+          <td><div style="display:flex;gap:8px;align-items:center"><div class="bar" style="flex:1"><i style="width:${w.pct}%"></i></div><b>${w.pct}%</b></div></td><td>${w.avg_ms == null ? "-" : num(w.avg_ms, 1) + " ms"}</td>
+          <td class="small">${esc(w.meaning)}<div style="color:#86efac">→ ${esc(w.next)}</div></td></tr>`).join("")}</table></div>
+        <div><div class="card"><h3>By RCA domain</h3>${share.map(([k, p]) => `<div style="display:grid;grid-template-columns:160px 1fr 50px;gap:10px;align-items:center;margin:8px 0"><span>${esc(DOMAIN_LABEL[k])}</span><div class="bar"><i style="width:${p}%"></i></div><b>${p}%</b></div>`).join("")}</div>
+          <div class="card"><h3>Signal waits</h3><div style="font-size:26px;font-weight:700">${d.signal_wait_pct}%</div><div class="small muted">Share of wait time spent waiting for CPU after the resource was ready. Above ~25% suggests CPU pressure.</div>
+          ${d.cpu_hint ? findingHtml({severity: "MEDIUM", kind: "CPU", text: d.cpu_hint}) : ""}</div></div></div>`;
+    el.querySelectorAll("[data-wv]").forEach(b => b.onclick = () => { waitView = b.dataset.wv; loadWaits(); });
+    $("wref").onclick = loadWaits;
+  } catch (e) { el.innerHTML = title("Wait statistics", "") + `<div class="banner bad">${esc(e.message)}</div>`; }
+}
+
+/* ================= DEADLOCKS ================= */
+let dlHours = 24;
+async function loadDeadlocks() {
+  const el = $("v-deadlocks");
+  el.innerHTML = title("Deadlocks", "From the built-in system_health session.") + `<div class="card muted">Reading system_health...</div>`;
+  try {
+    const d = await getJSON(`/api/deadlocks?hours=${dlHours}`);
+    el.innerHTML = title("Deadlocks", `From the built-in system_health session (${esc(d.method)}).`, `<select id="dlh">${[1, 6, 24, 72, 168].map(h => `<option value="${h}" ${h === dlHours ? "selected" : ""}>last ${h}h</option>`).join("")}</select>`) +
+      (d.source === "demo" ? '<div class="banner demo">DEMO DATA · labelled sample deadlock graph.</div>' : "") +
+      (d.deadlocks.length ? d.deadlocks.map(x => !x.ok ? `<div class="card">Deadlock at ${esc(x.timestamp_utc)} could not be parsed.</div>` : `<div class="card">
+        <div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><div><span class="tag HIGH">deadlock</span> <b>${esc(x.timestamp_utc)} UTC</b></div><div class="toolbar"><button class="btn" data-big="${x.index}">⤢ Full screen graph</button><a class="btn" href="${withInst(`/api/deadlock/${x.index}/download?hours=${dlHours}`)}">⬇ Download .xdl (opens in SSMS)</a></div></div>
+        <p style="font-size:14.5px">${esc(x.summary)}</p>
+        <h3>Deadlock graph</h3>${deadlockSvg(x.graph)}<h3>How it happened</h3><ul>${x.story.map(s => `<li>${esc(s)}</li>`).join("")}</ul>
+        <h3 style="margin-top:12px">Sessions</h3><div class="cards">${x.processes.map(p => `<div class="ccard ${p.victim ? "PRIMARY" : ""}"><b>Session ${esc(p.spid)}</b> ${p.victim ? '<span class="tag HIGH">victim</span>' : '<span class="tag OK">survived</span>'}
+          <div class="small muted">${esc(p.login)} · ${esc(p.host)} · ${esc(p.app)}<br>isolation ${esc(p.isolation)} · wanted ${esc(p.lock_mode)}${p.procedure ? " · " + esc(p.procedure) : ""}</div><pre>${esc(p.statement || p.input_buffer)}</pre></div>`).join("")}</div>
+        <h3 style="margin-top:12px">How to prevent it</h3><ol>${x.advice.map(a => `<li>${esc(a)}</li>`).join("")}</ol></div>`).join("")
+        : `<div class="clear"><div class="big">&#10003; No deadlocks in the last ${dlHours}h</div></div>`);
+    $("dlh").onchange = e => { dlHours = +e.target.value; loadDeadlocks(); };
+    el.querySelectorAll("[data-big]").forEach(b => b.onclick = () => { const x = d.deadlocks.find(y => y.index === +b.dataset.big);
+      openDrawer(`<h3>Deadlock ${esc(x.timestamp_utc)} UTC</h3><p>${esc(x.summary)}</p>${deadlockSvg(x.graph)}`); $("drawer").style.width = "min(1400px,99vw)"; });
+  } catch (e) { el.innerHTML = title("Deadlocks", "") + `<div class="banner bad">${esc(e.message)}</div>`; }
+}
+
+
+/* ================= deadlock graph (same picture SSMS draws from the .xdl) ================= */
+const RES_TITLE = {keylock: "Key Lock", pagelock: "Page Lock", objectlock: "Object Lock", ridlock: "RID Lock", hobtlock: "HoBt Lock",
+  exchangeEvent: "Exchange Event", threadpool: "Thread Pool", metadatalock: "Metadata Lock", databaselock: "Database Lock",
+  applicationlock: "Application Lock", allocunitlock: "Allocation Unit Lock", filelock: "File Lock", resourceWait: "Resource Wait"};
+const RES_ATTR = {hobtid: "HoBt ID", associatedObjectId: "associated objid", objid: "Object Id", fileid: "File Id", pageid: "Page Id",
+  WaitType: "Wait type", nodeId: "Node Id", subresource: "Subresource", lockPartition: "Lock partition"};
+function deadlockSvg(g) {
+  if (!g || !g.processes || !g.processes.length) return "";
+  const W = 1500, RX = 180, RY = 84, BW = 320, LH = 16, ROW = 200, L = 200, M = 750, R = 1300;
+  const left = g.processes.filter((_, i) => i % 2 === 0), right = g.processes.filter((_, i) => i % 2 === 1);
+  const rows = Math.max(g.resources.length, left.length, right.length);
+  const H = rows * ROW + 40, pos = {};
+  const place = (list, x) => list.forEach((p, i) => pos[p.id] = {x, y: 20 + (H - 40) * (i + .5) / list.length, p});
+  place(left, L); place(right, R);
+  const resLines = r => {
+    const a = r.attrs || {}, out = [];
+    for (const k of ["hobtid", "associatedObjectId", "objid", "fileid", "pageid", "WaitType", "nodeId", "subresource"]) if (a[k]) out.push(`${RES_ATTR[k]}: ${a[k]}`);
+    if (r.object) out.push(`Object name: ${r.object}`);
+    if (r.index) out.push(`Index name: ${r.index}`);
+    return out;
+  };
+  g.resources.forEach((r, i) => { const lines = resLines(r); pos[r.key] = {x: M, y: 20 + (H - 40) * (i + .5) / g.resources.length, h: 34 + lines.length * LH + 10, lines, r}; });
+  const onEllipse = (c, tx, ty) => { const dx = tx - c.x, dy = ty - c.y, t = 1 / Math.sqrt((dx / RX) ** 2 + (dy / RY) ** 2); return [c.x + dx * t, c.y + dy * t]; };
+  const onRect = (c, tx, ty) => { const dx = tx - c.x, dy = ty - c.y, t = Math.min(dx ? (BW / 2) / Math.abs(dx) : Infinity, dy ? (c.h / 2) / Math.abs(dy) : Infinity); return [c.x + dx * t, c.y + dy * t]; };
+  let edges = "";
+  for (const e of g.edges) {
+    const P = pos[e.process], Rr = pos[e.resource]; if (!P || !Rr) continue;
+    const off = e.kind === "owner" ? 9 : -9;
+    const pc = {x: P.x, y: P.y + off}, rc = {x: Rr.x, y: Rr.y + off, h: Rr.h};
+    const [px, py] = onEllipse(pc, rc.x, rc.y), [rx, ry] = onRect(rc, pc.x, pc.y);
+    const [x1, y1, x2, y2] = e.kind === "request" ? [px, py, rx, ry] : [rx, ry, px, py];
+    const col = e.kind === "request" ? "#f59e0b" : "#94a3b8";
+    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+    edges += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="1.8" marker-end="url(#dl-${e.kind})"/>
+      <text x="${mx}" y="${my - 8}" text-anchor="middle" font-size="14" fill="${col}" paint-order="stroke" stroke="#111a2e" stroke-width="5">${e.kind === "request" ? "Request" : "Owner"} Mode: ${esc(e.mode)}</text>`;
+  }
+  let nodes = "";
+  for (const k of Object.keys(pos)) {
+    const n = pos[k];
+    if (n.p) {
+      const p = n.p, v = p.victim, col = v ? "#f43f5e" : "#2dd4bf";
+      const lines = [`Server process Id: ${p.spid}`, `Server batch Id: ${p.batch_id ?? "-"}`, `Execution context Id: ${p.ecid ?? "-"}`,
+        `Deadlock priority: ${p.priority ?? "-"}`, `Log Used: ${p.log_used ?? "-"}`, `Owner Id: ${p.owner_id ?? "-"}`, `Transaction descriptor: ${p.xdes ?? "-"}`];
+      const tip = `Session ${p.spid}${v ? " (victim)" : ""} · ${p.login || ""}\nWaited ${p.wait_ms || "?"} ms for ${p.lock_mode || "?"}\n\n${p.statement || ""}`;
+      nodes += `<g class="dlp" data-spid="${esc(p.spid)}" style="cursor:pointer"><title>${esc(tip)}</title>
+        <ellipse cx="${n.x}" cy="${n.y}" rx="${RX}" ry="${RY}" fill="${v ? "rgba(244,63,94,.07)" : "rgba(45,212,191,.05)"}" stroke="${col}" stroke-width="${v ? 2.4 : 1.6}"/>
+        ${lines.map((t, i) => `<text x="${n.x}" y="${n.y - 3 * LH + i * LH + 4}" text-anchor="middle" font-size="13" fill="#e6edf7">${esc(t)}</text>`).join("")}
+        ${v ? `<line x1="${n.x - RX * .78}" y1="${n.y - RY * .6}" x2="${n.x + RX * .78}" y2="${n.y + RY * .6}" stroke="#3b82f6" stroke-width="3.5" opacity=".55"/><line x1="${n.x - RX * .78}" y1="${n.y + RY * .6}" x2="${n.x + RX * .78}" y2="${n.y - RY * .6}" stroke="#3b82f6" stroke-width="3.5" opacity=".55"/>
+             <text x="${n.x}" y="${n.y - RY - 10}" text-anchor="middle" font-size="12" font-weight="700" fill="#f43f5e" letter-spacing="1">VICTIM · ROLLED BACK</text>` :
+             `<text x="${n.x}" y="${n.y - RY - 10}" text-anchor="middle" font-size="12" font-weight="700" fill="#2dd4bf" letter-spacing="1">SURVIVED</text>`}</g>`;
+    } else {
+      const y0 = n.y - n.h / 2;
+      nodes += `<g><rect x="${n.x - BW / 2}" y="${y0}" width="${BW}" height="${n.h}" rx="4" fill="#0f1729" stroke="#8da2c0" stroke-width="1.4"/>
+        <text x="${n.x}" y="${y0 + 21}" text-anchor="middle" font-size="13.5" font-weight="700" fill="#e6edf7">${esc(RES_TITLE[n.r.type] || n.r.type)}</text>
+        <line x1="${n.x - BW / 2}" y1="${y0 + 32}" x2="${n.x + BW / 2}" y2="${y0 + 32}" stroke="#8da2c0" stroke-width="1"/>
+        ${n.lines.map((t, i) => `<text x="${n.x}" y="${y0 + 50 + i * LH}" text-anchor="middle" font-size="12.5" fill="#cbd5e1">${esc(t)}</text>`).join("")}</g>`;
+    }
+  }
+  const mk = (id, c) => `<marker id="dl-${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${c}"/></marker>`;
+  return `<svg viewBox="0 0 ${W} ${H + 20}" style="width:100%;height:auto;display:block;background:#0b1220;border:1px solid var(--line);border-radius:10px">
+    <defs>${mk("request", "#f59e0b")}${mk("owner", "#94a3b8")}</defs>${edges}${nodes}</svg>
+    <div class="legend" style="margin-bottom:12px"><span><i style="border-color:#94a3b8"></i>Owner Mode: lock held</span><span><i style="border-color:#f59e0b"></i>Request Mode: lock waited for</span>
+    <span>Hover a session for its statement · same graph SSMS draws from the .xdl</span></div>`;
+}
+
+/* ================= QUERY STORE ================= */
+let qsDb = localStorage.getItem("rcacc.qsdb"), qsHours = 72;
+async function loadQS() {
+  const el = $("v-qs");
+  el.innerHTML = title("Query Store & parameter sniffing", "Top queries by total duration, with plan-by-plan comparison.") + `<div class="card muted">Loading...</div>`;
+  try {
+    const dbs = (await getJSON("/api/qs/dbs")).databases;
+    if (!dbs.length) { el.innerHTML = title("Query Store & parameter sniffing", "") + `<div class="card">No user database has Query Store enabled.</div>`; return; }
+    if (DB && !dbs.includes(DB)) el.dataset.qsnote = `Query Store is not turned on for ${DB}, so it cannot be shown here.`; else delete el.dataset.qsnote;
+    if (DB && dbs.includes(DB)) qsDb = DB;
+    qsDb = qsDb && dbs.includes(qsDb) ? qsDb : dbs[0];
+    const d = await getJSON(`/api/qs/top?db=${encodeURIComponent(qsDb)}&hours=${qsHours}`);
+    el.innerHTML = title("Query Store & parameter sniffing", `${d.queries.length} top queries · ${d.sniffing_suspects.length} parameter-sniffing suspect(s)`,
+      `<select id="qsdb">${dbs.map(x => `<option ${x === qsDb ? "selected" : ""}>${esc(x)}</option>`).join("")}</select><select id="qsh">${[[1, "last hour"], [6, "last 6 hours"], [24, "last 24 hours"], [72, "last 3 days"], [168, "last 7 days"], [336, "last 14 days"], [720, "last 30 days"]].map(([h, l]) => `<option value="${h}" ${h === qsHours ? "selected" : ""}>${l}</option>`).join("")}</select><input id="qspid" placeholder="plan ID" style="width:90px"><button id="qspgo">Open plan</button>`) +
+      (d.source === "demo" ? '<div class="banner demo">DEMO DATA · labelled sample Query Store statistics.</div>' : "") +
+      d.queries.map(q => `<div class="card"><div style="display:flex;justify-content:space-between;gap:10px"><div><b style="font-size:15px">Query ${esc(q.query_id)}</b> · ${esc(q.object_name || "ad hoc")} · ${num(q.executions)} executions · total ${fmt(q.total_duration_ms/1000)} · ${q.plan_count} plan(s)</div>
+          <div>${q.flags.map(f => `<span class="tag ${f.severity}">${esc(f.type.replace(/_/g, " "))}</span>`).join(" ")}</div></div>
+        <pre>${esc(q.query_text)}</pre>${q.flags.filter(f => f.severity !== "LOW" && f.severity !== "INFO").map(f => findingHtml(f)).join("")}
+        <table style="margin-top:8px"><tr><th>Plan</th><th>Executions</th><th>Avg duration</th><th>Min / Max</th><th>Avg CPU</th><th>Avg reads</th><th>Avg rows</th><th>Forced</th><th></th></tr>
+        ${q.plans.map(p => `<tr><td><b>${esc(p.plan_id)}</b></td><td>${num(p.executions)}</td><td class="wait">${num(p.avg_duration_ms, 1)} ms</td><td>${num(p.min_duration_ms, 1)} / ${num(p.max_duration_ms, 1)} ms</td><td>${num(p.avg_cpu_ms, 1)} ms</td><td>${num(p.avg_logical_reads)}</td><td>${num(p.avg_rows)}</td><td>${p.is_forced_plan ? "yes" : "-"}</td>
+          <td style="white-space:nowrap"><button data-qp="${p.plan_id}">Show plan</button> <a class="btn" title="Download plan ${p.plan_id} as .sqlplan (opens in SSMS)" href="${withInst(`/api/qs/plan/download?db=${encodeURIComponent(qsDb)}&plan=${p.plan_id}`)}">⬇ .sqlplan</a></td></tr>`).join("")}</table></div>`).join("") +
+      `<div class="guard">Plan forcing is not done from this console. Compare plans, then let a senior DBA decide (sp_query_store_force_plan).</div>`;
+    $("qsdb").onchange = e => { qsDb = e.target.value; try { localStorage.setItem("rcacc.qsdb", qsDb); } catch (x) {} loadQS(); };
+    $("qsh").onchange = e => { qsHours = +e.target.value; loadQS(); };
+    $("qspgo").onclick = () => { const id = parseInt($("qspid").value, 10); if (id) showQsPlan(qsDb, id); };
+    $("qspid").addEventListener("keydown", e => { if (e.key === "Enter") $("qspgo").click(); });
+    el.querySelectorAll("[data-qp]").forEach(b => b.onclick = () => showQsPlan(qsDb, b.dataset.qp));
+  } catch (e) { el.innerHTML = title("Query Store & parameter sniffing", "") + `<div class="banner bad">${esc(e.message)}</div>`; }
+}
+
+/* ================= FLIGHT RECORDER (RCA Toolkit v1) ================= */
+let v1Capture = null, v1Inc = null, v1Source = null;
+const V1KIND = KIND;
+function v1Txn(t, cls = "") {
+  if (!t) return "";
+  const params = t.parameters.length ? `<table style="margin-top:8px"><tr><th>Name</th><th>Type</th><th>Runtime</th><th>Compiled</th></tr>${t.parameters.map(p => `<tr class="${p.differs ? "diff" : ""}"><td><code>${esc(p.name)}</code></td><td>${esc(p.type)}</td><td><code>${esc(p.runtime ?? "(not emitted)")}</code></td><td><code>${esc(p.compiled ?? "(not emitted)")}</code></td></tr>`).join("")}</table>` : `<div class="small muted" style="margin-top:8px">This exact plan emitted no runtime parameter list.</div>`;
+  return `<div class="txn ${cls}"><div style="display:flex;justify-content:space-between;align-items:center"><b>${esc(t.label)}</b>${t.plan_id != null && v1Source !== "demo" ? `<a class="btn" href="/api/rca/plan/${v1Capture}/${t.plan_id}">⬇ Plan ${t.plan_id} (.sqlplan)</a>` : (t.plan_id != null ? `<span class="small muted">plan ${t.plan_id}</span>` : "")}</div>
+    <div class="tfacts"><div><b>${esc(t.session_id)}</b>Session</div><div><b>${esc(t.execution_id)}</b>Execution</div><div><b>${esc(t.plan_id)}</b>Plan</div><div><b>${num(t.cpu_ms)}</b>CPU ms</div><div><b>${num(t.duration_ms)}</b>Duration ms</div><div><b>${num(t.logical_reads)}</b>Reads</div></div>
+    <div class="small muted">${esc(t.event_utc)} UTC · ${esc(t.host)} · ${esc(t.program)} · ${esc(t.login)}</div><pre>${esc(t.sql)}</pre>${params}
+    ${t.findings.map(f => findingHtml({severity: f.severity, kind: f.type, text: f.text, start_here: f.action})).join("")}</div>`;
+}
+async function loadV1() {
+  const el = $("v-v1");
+  el.innerHTML = title("Flight recorder (RCA Toolkit v1)", "Certified captures from the earlier toolkit (dbamaint), read-only.") +
+    `<div id="v1-banner"></div><div class="rca-layout"><aside><h3>Captures</h3><div id="v1-list" class="small muted">Loading...</div></aside><div id="v1-body"></div></div>`;
+  try {
+    const s = await getJSON("/api/rca/status"); v1Source = s.source;
+    $("v1-banner").innerHTML = s.source === "demo" ? `<div class="banner demo"><b>DEMO FIXTURE</b> · sanitized certified captures 93 and 95 (DemoDB).</div>`
+      : s.ok ? `<div class="banner sql">${esc(s.server)} / ${esc(s.database)} · ${esc(s.captures)} captures · read-only</div>` : `<div class="banner bad">RCA v1 repository not reachable: ${esc(s.error)}</div>`;
+    const d = await getJSON("/api/rca/captures?limit=40");
+    $("v1-list").innerHTML = d.captures.map(c => `<div class="cap" data-cap="${c.id}"><b>#${c.id} · ${esc(c.database)}</b> <span class="tag ${esc(c.confidence || "INFO")}" style="float:right">${esc(c.confidence || c.status)}</span><div class="small">${esc(c.primary_cause || "No supported primary cause")}</div><div class="small muted">${esc(c.start_utc)} UTC</div></div>`).join("") || "No captures.";
+    $("v1-list").querySelectorAll("[data-cap]").forEach(x => x.onclick = () => openV1(+x.dataset.cap));
+    if (d.captures.length) openV1(d.captures[0].id);
+  } catch (e) { $("v1-list").textContent = e.message; }
+}
+async function openV1(cid) {
+  v1Capture = cid;
+  document.querySelectorAll("#v1-list .cap").forEach(x => x.classList.toggle("on", +x.dataset.cap === cid));
+  const body = $("v1-body"); body.innerHTML = `<div class="card muted">Loading capture ${cid}...</div>`;
+  try {
+    const inc = await getJSON("/api/rca/incident/" + cid); v1Inc = inc;
+    if (inc.error) { body.innerHTML = `<div class="card">${esc(inc.message)}</div>`; return; }
+    const v = inc.verdict, c = inc.capture, cor = inc.correlation;
+    body.innerHTML = `<div class="card hero"><div><h3>Engine verdict · capture ${esc(c.id)}</h3><span class="tag ${esc(v.confidence)}">${esc(v.confidence || "NOT CONFIRMED")}</span>
+        <div class="cause">${esc(v.cause || "Root cause not confirmed")}</div><code class="small" style="color:var(--amber)">${esc(v.arbitration_status)}</code>
+        <div class="small muted" style="margin-top:8px">${esc(c.database)} · ${esc(c.start_utc)} → ${esc(c.end_utc)} UTC · ${esc(c.status)}</div></div>
+        <a class="btn" target="_blank" href="/rca/report/${c.id}">Certified HTML report ↗</a></div>
+      <div class="row2"><div class="card map"><h3>Correlation map</h3>${mapSvg(nodesFromCoverage(inc.coverage), cor.edges)}${LEGEND}</div>
+        <div class="card"><h3>Correlation findings</h3>${cor.findings.map(f => findingHtml(f, V1KIND)).join("")}</div></div>
+      <div class="card"><h3>Investigation order</h3><div class="order">${cor.investigation_order.map((s, i) => `<span class="step"><b>${i + 1}</b>${esc(s)}</span>`).join("")}</div></div>
+      <div class="card"><h3>All supported causes · click to drill in</h3><div class="cards">${inc.causes.map((x, i) => `<div class="ccard clickable ${esc(x.role)}" data-c="${i}"><span class="tag t-${esc(x.role)}">${esc(x.role)}</span> <span class="tag ${esc(x.confidence)}">${esc(x.confidence)}</span><h4>${esc(x.display)}</h4><div class="small muted"><code>${esc(x.category)}</code></div><div class="small">Impacted requests: <b>${esc(x.impacted_requests)}</b>${x.execution_id != null ? " · execution " + x.execution_id : ""}</div></div>`).join("")}</div></div>
+      <div class="card"><h3>Transactions, parameters and matching plans</h3>${v1Txn(inc.winner)}${v1Txn(inc.example)}</div>
+      <div class="card"><h3>Plain-English explanation</h3>${inc.narrative.map(p => `<p style="margin:0 0 9px">${esc(p)}</p>`).join("")}</div>`;
+    body.querySelectorAll("[data-c]").forEach(x => x.onclick = async () => {
+      const cause = inc.causes[+x.dataset.c];
+      const head = `<h3>Cause drill-down</h3><div class="card"><span class="tag t-${esc(cause.role)}">${esc(cause.role)}</span> <h2 style="margin:8px 0 4px">${esc(cause.display)}</h2>${cause.evidence ? `<pre>${esc(cause.evidence)}</pre>` : ""}${cause.action ? `<div class="small" style="color:#86efac">Start here: ${esc(cause.action)}</div>` : ""}</div>`;
+      if (cause.execution_id == null) { openDrawer(head + (inc.blocking.length ? `<div class="card"><table><tr><th>Head</th><th>Victim</th><th>Execution</th><th>Wait</th><th>Waited</th></tr>${inc.blocking.map(b => `<tr><td>${esc(b.head)}</td><td>${esc(b.victim)}</td><td>${esc(b.victim_execution_id)}</td><td>${esc(b.wait_type)}</td><td class="wait">${num((b.wait_ms || 0)/1000, 1)}s</td></tr>`).join("")}</table></div>` : "")); return; }
+      openDrawer(head + `<div class="card muted">Loading execution ${cause.execution_id}...</div>`);
+      const r = await getJSON(`/api/rca/execution/${cid}/${cause.execution_id}`);
+      openDrawer(head + (r.found ? v1Txn(r.execution) : `<div class="card">${esc(r.message)}</div>`));
+    });
+  } catch (e) { body.innerHTML = `<div class="banner bad">${esc(e.message)}</div>`; }
+}
+
+/* ================= ALERTS & COLLECTOR ================= */
+async function loadAlerts() {
+  const el = $("v-alerts");
+  el.innerHTML = title("Alerts & collector", "Email diagnosis when a problem crosses a threshold. Diagnosis only; never a fix.") + `<div class="card muted">Loading...</div>`;
+  try {
+    const s = await getJSON("/api/alerts/status"), c = s.config, col = s.collector;
+    el.innerHTML = title("Alerts & collector", "Email diagnosis when a problem crosses a threshold. Diagnosis only; never a fix.", `<button class="btn primary" id="atest">Send test email</button>`) +
+      `<div class="kpis">${kpi("Alerts", c.enabled ? (s.running ? "ON" : "STARTING") : "OFF", c.enabled ? "c-LOW" : "c-MEDIUM", `${esc(c.method)} → ${esc(c.to || "(ALERT_TO not set)")}`)}
+        ${kpi("Blocking threshold", fmt(c.blocking_wait_sec), "", "longest victim wait")}${kpi("Long-running threshold", fmt(c.long_running_sec), "", "per request")}
+        ${kpi("Deadlocks", c.deadlocks ? "ALERT" : "OFF", "", "new system_health events")}
+        ${kpi("Collector", col.demo ? "DEMO" : (col.running ? "RUNNING" : "STOPPED"), col.running ? "c-LOW" : "c-MEDIUM", col.demo ? "set REPO_SQL_SERVER" : `${col.runs} runs · every ${fmt(col.interval_sec)}`)}</div>
+      ${col.last_error ? `<div class="banner bad">Collector: ${esc(col.last_error)}</div>` : ""}${s.last_error ? `<div class="banner bad">Alert monitor: ${esc(s.last_error)}</div>` : ""}
+      <div id="amsg"></div>
+      <div class="row2"><div class="card"><h3>Recent alerts</h3>${s.recent.length ? `<table><tr><th>UTC</th><th>Kind</th><th>Subject</th><th>Result</th></tr>${s.recent.map(r => `<tr><td class="small">${esc(r.utc)}</td><td>${esc(r.kind)}</td><td class="small">${esc(r.subject)}</td><td class="small ${r.ok ? "" : "c-HIGH"}">${esc(r.result)}</td></tr>`).join("")}</table>` : '<div class="muted small">No alerts sent yet.</div>'}</div>
+        <div class="card"><h3>What an alert looks like (live preview)</h3><div class="toolbar" style="margin-bottom:8px"><a class="btn" href="${withInst("/api/alerts/preview")}" target="_blank">Open preview ↗</a><a class="btn" href="/api/alerts/last" target="_blank">Last sent email ↗</a></div><iframe src="${withInst("/api/alerts/preview")}"></iframe></div></div>`;
+    $("atest").onclick = async () => { $("amsg").innerHTML = '<div class="banner sql">Sending...</div>';
+      try { const r = await getJSON("/api/alerts/test", {method: "POST"}); $("amsg").innerHTML = `<div class="banner sql">${esc(r.subject)} · ${esc(r.result)}</div>`; }
+      catch (e) { $("amsg").innerHTML = `<div class="banner bad">Test failed: ${esc(e.message)}</div>`; } };
+  } catch (e) { el.innerHTML = title("Alerts & collector", "") + `<div class="banner bad">${esc(e.message)}</div>`; }
+}
+
+
+/* ================= INSTANCES ================= */
+let INSTANCES = [], MANAGEABLE = false;
+async function loadPicker() {
+  try {
+    const d = await getJSON("/api/instances"); INSTANCES = d.instances; MANAGEABLE = d.manageable;
+    if (INST && !INSTANCES.some(i => String(i.id) === INST)) INST = "";
+    if (!INST && INSTANCES.length) INST = String((INSTANCES.find(i => i.is_default && i.enabled) || INSTANCES[0]).id);
+    $("instsel").innerHTML = INSTANCES.filter(i => i.enabled || String(i.id) === INST).map(i => `<option value="${i.id}" ${String(i.id) === INST ? "selected" : ""}>${esc(i.name)}${i.environment ? " · " + esc(i.environment) : ""}</option>`).join("");
+    $("b-inst").textContent = INSTANCES.length;
+  } catch (e) { console.warn(e); }
+  loadDbPicker();
+}
+async function loadDbPicker() {
+  try {
+    const d = await getJSON("/api/databases?db=");
+    if (DB && !d.databases.some(x => x.toLowerCase() === DB.toLowerCase())) { DB = ""; localStorage.removeItem("rcacc.db"); }
+    $("dbsel").innerHTML = `<option value="">All databases</option>` + d.databases.map(x => `<option value="${esc(x)}" ${x === DB ? "selected" : ""}>${esc(x)}</option>`).join("");
+  } catch (e) { console.warn(e); }
+}
+$("dbsel").onchange = e => { DB = e.target.value; try { DB ? localStorage.setItem("rcacc.db", DB) : localStorage.removeItem("rcacc.db"); } catch (x) {} lastAuto = {}; route(); };
+$("instsel").onchange = e => { INST = e.target.value; localStorage.setItem("rcacc.inst", INST); lastAuto = {}; DB = ""; localStorage.removeItem("rcacc.db"); loadDbPicker(); route(); };
+async function loadInstances() {
+  const el = $("v-instances");
+  await loadPicker();
+  const rows = INSTANCES.map(i => `<tr><td><b>${esc(i.name)}</b>${i.is_default ? ' <span class="tag OK">default</span>' : ""}<div class="small muted">${esc(i.server)}</div></td>
+      <td>${esc(i.environment)}</td><td>${esc(i.auth)}${i.user ? " · " + esc(i.user) : ""}</td>
+      ${["enabled", "collect", "alerts"].map(k => `<td><label style="cursor:pointer"><input type="checkbox" data-tog="${i.id}:${k}" ${i[k] ? "checked" : ""} ${MANAGEABLE ? "" : "disabled"}> ${k === "enabled" ? "on" : k}</label></td>`).join("")}
+      <td class="toolbar">${MANAGEABLE ? `<button data-test="${i.id}">Test</button>${i.is_default ? "" : `<button data-def="${i.id}">Make default</button>`}<button data-del="${i.id}" style="color:var(--red)">Remove</button>` : ""}</td></tr>`).join("");
+  el.innerHTML = title("Instances", "Every page follows the instance selected in the header. Collection and alerts can be switched per instance.") +
+    (MANAGEABLE ? "" : '<div class="banner demo">Instances can be managed once the RCACommandCenter repository is configured (REPO_SQL_SERVER).</div>') +
+    `<div class="card"><table><tr><th>Instance</th><th>Environment</th><th>Authentication</th><th>Monitored</th><th>Collect</th><th>Alerts</th><th></th></tr>${rows}</table><div id="imsg" style="margin-top:10px"></div></div>
+    ${MANAGEABLE ? `<div class="card"><h3>Add an instance</h3>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
+        <label class="small muted">Display name<input id="n-name" placeholder="e.g. SQL02 Prod" style="width:100%"></label>
+        <label class="small muted">Server<input id="n-server" placeholder="HOST\\INSTANCE or host,port" style="width:100%"></label>
+        <label class="small muted">Environment<select id="n-env" style="width:100%"><option>Lab</option><option>Dev</option><option>Test</option><option>Prod</option></select></label>
+        <label class="small muted">Authentication<select id="n-auth" style="width:100%"><option value="windows">Windows (current user)</option><option value="sql">SQL login</option></select></label>
+        <label class="small muted">SQL login<input id="n-user" style="width:100%" disabled></label>
+        <label class="small muted">Password (DPAPI-encrypted)<input id="n-pwd" type="password" style="width:100%" disabled></label>
+      </div>
+      <div class="toolbar" style="margin-top:12px"><label><input type="checkbox" id="n-col" checked> Collect into RCACommandCenter</label><label><input type="checkbox" id="n-al" checked> Send alerts</label>
+        <button id="n-test">Test connection</button><button class="btn primary" id="n-save">Add instance</button></div>
+      <div id="nmsg" style="margin-top:10px"></div>
+      <div class="small muted" style="margin-top:8px">The console needs VIEW SERVER STATE (and VIEW DATABASE STATE for Query Store) on each instance. Removing an instance stops monitoring it; its history is kept until retention purges it.</div></div>` : ""}`;
+  if (!MANAGEABLE) return;
+  const spec = () => ({name: $("n-name").value.trim(), server: $("n-server").value.trim(), environment: $("n-env").value, auth: $("n-auth").value,
+    user: $("n-user").value.trim(), password: $("n-pwd").value, collect: $("n-col").checked, alerts: $("n-al").checked});
+  $("n-auth").onchange = () => { const sql = $("n-auth").value === "sql"; $("n-user").disabled = !sql; $("n-pwd").disabled = !sql; };
+  const post = (u, body, method = "POST") => getJSON(u, {method, headers: {"Content-Type": "application/json"}, body: body ? JSON.stringify(body) : undefined});
+  const testMsg = (r) => `<div class="banner ${r.ok ? "sql" : "bad"}"><b>${esc(r.server_name)}</b> · SQL Server ${esc(r.version)} · ${esc(r.edition)} · ${esc(r.platform)} · ${r.query_store_dbs} Query Store DB(s) · ${r.latency_ms} ms<br>${esc(r.message)}</div>`;
+  $("n-test").onclick = async () => { if (!spec().server) return; $("nmsg").innerHTML = '<div class="banner sql">Testing...</div>';
+    try { $("nmsg").innerHTML = testMsg(await post("/api/instances/test", spec())); } catch (e) { $("nmsg").innerHTML = `<div class="banner bad">Connection failed: ${esc(e.message)}</div>`; } };
+  $("n-save").onclick = async () => { if (!spec().server) return; $("nmsg").innerHTML = '<div class="banner sql">Testing, then saving...</div>';
+    try { const t = await post("/api/instances/test", spec()); const r = await post("/api/instances", spec());
+      $("nmsg").innerHTML = testMsg(t); await loadInstances(); $("imsg").innerHTML = `<div class="banner sql">Added. Pick it in the header to view it; the collector includes it from the next cycle.</div>`; }
+    catch (e) { $("nmsg").innerHTML = `<div class="banner bad">Not added: ${esc(e.message)}</div>`; } };
+  el.querySelectorAll("[data-tog]").forEach(c => c.onchange = async () => { const [id, k] = c.dataset.tog.split(":");
+    try { await post(`/api/instances/${id}`, {[k]: c.checked}, "PATCH"); await loadPicker(); } catch (e) { $("imsg").innerHTML = `<div class="banner bad">${esc(e.message)}</div>`; } });
+  el.querySelectorAll("[data-def]").forEach(b => b.onclick = async () => { await post(`/api/instances/${b.dataset.def}`, {is_default: true}, "PATCH"); loadInstances(); });
+  el.querySelectorAll("[data-test]").forEach(b => b.onclick = async () => { const i = INSTANCES.find(x => String(x.id) === b.dataset.test);
+    $("imsg").innerHTML = '<div class="banner sql">Testing...</div>';
+    try { $("imsg").innerHTML = testMsg(await post("/api/instances/test", {id: i.id, server: i.server, auth: i.auth, user: i.user})); }
+    catch (e) { $("imsg").innerHTML = `<div class="banner bad">${esc(i.name)}: ${esc(e.message)}</div>`; } });
+  el.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => { const i = INSTANCES.find(x => String(x.id) === b.dataset.del);
+    if (!confirm(`Remove ${i.name} from monitoring? Collected history is kept until retention purges it.`)) return;
+    await post(`/api/instances/${i.id}`, null, "DELETE"); if (String(i.id) === INST) { INST = ""; localStorage.removeItem("rcacc.inst"); } loadInstances(); });
+}
+
+/* ================= boot ================= */
+(async () => {
+  await loadPicker();
+  try { META = await getJSON("/api/meta"); $("srcpill").textContent = META.live_source === "demo" ? "DEMO MODE" : "LIVE"; $("srcpill").className = "pill" + (META.live_source === "demo" ? " demo" : ""); } catch (e) {}
+  if (META.version !== PAGE_VERSION) {
+    const b = document.createElement("div"); b.className = "banner bad"; b.style.margin = "0";
+    b.innerHTML = `<b>Restart the console:</b> this page is v${PAGE_VERSION} but the running console is v${esc(META.version || "?")}. Press Ctrl+C in its window and run <code>python .\\dashboard.py</code> again.`;
+    document.querySelector("main").prepend(b);
+  }
+  route();
+  if (current !== "overview") loadOverview();
+  setInterval(() => { if (!paused && current !== "overview") refreshDots(); }, 60000);
+})();
+</script>
+</body>
+</html>

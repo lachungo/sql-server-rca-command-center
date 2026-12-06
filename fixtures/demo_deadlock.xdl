@@ -1,0 +1,23 @@
+<deadlock>
+ <victim-list><victimProcess id="process1a2b3c" /></victim-list>
+ <process-list>
+  <process id="process1a2b3c" taskpriority="0" logused="312" waitresource="KEY: 6:72057594045726720 (8194443284a0)" waittime="2814" ownerId="88412" transactionname="user_transaction" lasttranstarted="2026-12-05T19:41:02.117" XDES="0x1" lockMode="U" schedulerid="2" kpid="0" status="suspended" spid="71" sbid="0" ecid="0" priority="0" trancount="2" lastbatchstarted="2026-12-05T19:41:04.930" clientapp="OrderService" hostname="DEMO-APP01" hostpid="4120" loginname="DEMO\svc_orders" isolationlevel="read committed (2)" xactid="88412" currentdb="6" currentdbname="DemoDB" lockTimeout="4294967295">
+   <executionStack><frame procname="DemoDB.dbo.usp_ShipOrder" line="14" stmtstart="512" stmtend="790" sqlhandle="0x03">UPDATE dbo.Customers SET LastOrderDate = SYSDATETIME() WHERE CustomerID = @CustomerID</frame></executionStack>
+   <inputbuf>Proc [Database Id = 6 Object Id = 1013578649]</inputbuf>
+  </process>
+  <process id="process4d5e6f" taskpriority="0" logused="840" waitresource="KEY: 6:72057594045792256 (f84b73ce9e8d)" waittime="2790" ownerId="88415" transactionname="user_transaction" lasttranstarted="2026-12-05T19:41:03.004" XDES="0x2" lockMode="U" schedulerid="3" kpid="0" status="suspended" spid="74" sbid="0" ecid="0" priority="0" trancount="2" lastbatchstarted="2026-12-05T19:41:04.951" clientapp="BillingService" hostname="DEMO-APP02" hostpid="5240" loginname="DEMO\svc_billing" isolationlevel="read committed (2)" xactid="88415" currentdb="6" currentdbname="DemoDB" lockTimeout="4294967295">
+   <executionStack><frame procname="DemoDB.dbo.usp_BillCustomer" line="22" stmtstart="604" stmtend="910" sqlhandle="0x04">UPDATE dbo.Orders SET Status = 'BILLED' WHERE OrderID = @OrderID</frame></executionStack>
+   <inputbuf>Proc [Database Id = 6 Object Id = 1029578706]</inputbuf>
+  </process>
+ </process-list>
+ <resource-list>
+  <keylock hobtid="72057594045792256" dbid="6" objectname="DemoDB.dbo.Orders" indexname="PK_Orders" id="lock1" mode="X" associatedObjectId="72057594045792256">
+   <owner-list><owner id="process1a2b3c" mode="X" /></owner-list>
+   <waiter-list><waiter id="process4d5e6f" mode="U" requestType="wait" /></waiter-list>
+  </keylock>
+  <keylock hobtid="72057594045726720" dbid="6" objectname="DemoDB.dbo.Customers" indexname="PK_Customers" id="lock2" mode="X" associatedObjectId="72057594045726720">
+   <owner-list><owner id="process4d5e6f" mode="X" /></owner-list>
+   <waiter-list><waiter id="process1a2b3c" mode="U" requestType="wait" /></waiter-list>
+  </keylock>
+ </resource-list>
+</deadlock>

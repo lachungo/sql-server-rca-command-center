@@ -1,0 +1,9 @@
+.venv/
+.env
+__pycache__/
+*.pyc
+*.sqlplan
+!fixtures/*.sqlplan
+alerts/
+backup_*/
+captures/

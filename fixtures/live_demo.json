@@ -1,0 +1,398 @@
+{
+ "_note": "DEMO DATA for the live modules. Labelled as demo in the UI.",
+ "waits": {
+  "snapshots": [
+   [
+    {
+     "wait_type": "LCK_M_X",
+     "wait_time_ms": 1840000,
+     "signal_wait_time_ms": 1200,
+     "waiting_tasks_count": 410
+    },
+    {
+     "wait_type": "LCK_M_S",
+     "wait_time_ms": 640000,
+     "signal_wait_time_ms": 900,
+     "waiting_tasks_count": 220
+    },
+    {
+     "wait_type": "PAGEIOLATCH_SH",
+     "wait_time_ms": 920000,
+     "signal_wait_time_ms": 8100,
+     "waiting_tasks_count": 96000
+    },
+    {
+     "wait_type": "SOS_SCHEDULER_YIELD",
+     "wait_time_ms": 310000,
+     "signal_wait_time_ms": 309000,
+     "waiting_tasks_count": 880000
+    },
+    {
+     "wait_type": "WRITELOG",
+     "wait_time_ms": 210000,
+     "signal_wait_time_ms": 4000,
+     "waiting_tasks_count": 150000
+    },
+    {
+     "wait_type": "CXPACKET",
+     "wait_time_ms": 260000,
+     "signal_wait_time_ms": 22000,
+     "waiting_tasks_count": 51000
+    },
+    {
+     "wait_type": "RESOURCE_SEMAPHORE",
+     "wait_time_ms": 95000,
+     "signal_wait_time_ms": 10,
+     "waiting_tasks_count": 140
+    },
+    {
+     "wait_type": "ASYNC_NETWORK_IO",
+     "wait_time_ms": 120000,
+     "signal_wait_time_ms": 300,
+     "waiting_tasks_count": 9100
+    },
+    {
+     "wait_type": "PAGELATCH_UP",
+     "wait_time_ms": 40000,
+     "signal_wait_time_ms": 900,
+     "waiting_tasks_count": 12000
+    },
+    {
+     "wait_type": "LAZYWRITER_SLEEP",
+     "wait_time_ms": 9000000,
+     "signal_wait_time_ms": 0,
+     "waiting_tasks_count": 90000
+    }
+   ],
+   [
+    {
+     "wait_type": "LCK_M_X",
+     "wait_time_ms": 1901000,
+     "signal_wait_time_ms": 1240,
+     "waiting_tasks_count": 416
+    },
+    {
+     "wait_type": "LCK_M_S",
+     "wait_time_ms": 658000,
+     "signal_wait_time_ms": 920,
+     "waiting_tasks_count": 223
+    },
+    {
+     "wait_type": "PAGEIOLATCH_SH",
+     "wait_time_ms": 929200,
+     "signal_wait_time_ms": 8180,
+     "waiting_tasks_count": 96950
+    },
+    {
+     "wait_type": "SOS_SCHEDULER_YIELD",
+     "wait_time_ms": 313100,
+     "signal_wait_time_ms": 312090,
+     "waiting_tasks_count": 888800
+    },
+    {
+     "wait_type": "WRITELOG",
+     "wait_time_ms": 212100,
+     "signal_wait_time_ms": 4040,
+     "waiting_tasks_count": 151500
+    },
+    {
+     "wait_type": "CXPACKET",
+     "wait_time_ms": 262600,
+     "signal_wait_time_ms": 22220,
+     "waiting_tasks_count": 51510
+    },
+    {
+     "wait_type": "RESOURCE_SEMAPHORE",
+     "wait_time_ms": 99000,
+     "signal_wait_time_ms": 10,
+     "waiting_tasks_count": 146
+    },
+    {
+     "wait_type": "ASYNC_NETWORK_IO",
+     "wait_time_ms": 121200,
+     "signal_wait_time_ms": 303,
+     "waiting_tasks_count": 9191
+    },
+    {
+     "wait_type": "PAGELATCH_UP",
+     "wait_time_ms": 40000,
+     "signal_wait_time_ms": 900,
+     "waiting_tasks_count": 12000
+    },
+    {
+     "wait_type": "LAZYWRITER_SLEEP",
+     "wait_time_ms": 9000000,
+     "signal_wait_time_ms": 0,
+     "waiting_tasks_count": 90000
+    }
+   ]
+  ]
+ },
+ "blocking": {
+  "tool": "BlockWatch MCP v0.1 - SQL-IT-Tech Solutions",
+  "server_name": "DEMO-SQL01",
+  "captured_at": "2026-12-05T19:42:00+00:00",
+  "blocking_detected": true,
+  "chain_count": 1,
+  "sessions_blocked_total": 3,
+  "chains": [
+   {
+    "head_blocker": {
+     "session_id": 60,
+     "role": "HEAD BLOCKER",
+     "chain_level": 0,
+     "blocked_by": null,
+     "session_status": "sleeping",
+     "request_status": null,
+     "wait_type": null,
+     "wait_sec": null,
+     "wait_lock_mode": null,
+     "waiting_on_object": null,
+     "wait_resource": null,
+     "database": "BlockingLab",
+     "login": "DEMO\\analyst",
+     "host": "DEMO-WS17",
+     "program": "Microsoft SQL Server Management Studio - Query",
+     "open_transactions": 1,
+     "transaction_started": "2026-12-05 19:40:31",
+     "transaction_age_sec": 89,
+     "idle_sec": 86,
+     "locks_held": 103,
+     "current_statement": null,
+     "last_batch_text": "BEGIN TRANSACTION; UPDATE dbo.Orders SET Status = 'PROCESSING' WHERE OrderID BETWEEN 1 AND 100;",
+     "blocking": [
+      {
+       "session_id": 63,
+       "role": "BLOCKED",
+       "chain_level": 1,
+       "blocked_by": 60,
+       "session_status": "running",
+       "request_status": "suspended",
+       "wait_type": "LCK_M_S",
+       "wait_sec": 81.2,
+       "wait_lock_mode": "S",
+       "waiting_on_object": "BlockingLab.dbo.Orders (index: PK_Orders)",
+       "wait_resource": "KEY: 6:72057594045792256 (f84b73ce9e8d)",
+       "database": "BlockingLab",
+       "login": "DEMO\\svc_reports",
+       "host": "DEMO-APP03",
+       "program": "ReportService",
+       "open_transactions": 1,
+       "transaction_started": "2026-12-05 19:40:39",
+       "transaction_age_sec": 81,
+       "idle_sec": null,
+       "current_statement": "SELECT OrderID, Status FROM dbo.Orders WHERE OrderID = 50",
+       "last_batch_text": null,
+       "blocking": [
+        {
+         "session_id": 62,
+         "role": "BLOCKED",
+         "chain_level": 2,
+         "blocked_by": 63,
+         "session_status": "running",
+         "request_status": "suspended",
+         "wait_type": "LCK_M_S",
+         "wait_sec": 76.4,
+         "wait_lock_mode": "S",
+         "waiting_on_object": "BlockingLab.dbo.Customers (index: PK_Customers)",
+         "wait_resource": "KEY: 6:72057594045726720 (8194443284a0)",
+         "database": "BlockingLab",
+         "login": "DEMO\\svc_web",
+         "host": "DEMO-WEB01",
+         "program": "WebStore",
+         "open_transactions": 0,
+         "transaction_started": null,
+         "transaction_age_sec": null,
+         "idle_sec": null,
+         "current_statement": "SELECT CustomerID, CustomerName FROM dbo.Customers WHERE CustomerID = 1",
+         "last_batch_text": null,
+         "blocking": []
+        }
+       ]
+      },
+      {
+       "session_id": 64,
+       "role": "BLOCKED",
+       "chain_level": 1,
+       "blocked_by": 60,
+       "session_status": "running",
+       "request_status": "suspended",
+       "wait_type": "LCK_M_X",
+       "wait_sec": 67.9,
+       "wait_lock_mode": "X",
+       "waiting_on_object": "BlockingLab.dbo.Orders (index: PK_Orders)",
+       "wait_resource": "KEY: 6:72057594045792256 (d08358b1108f)",
+       "database": "BlockingLab",
+       "login": "DEMO\\svc_billing",
+       "host": "DEMO-APP02",
+       "program": "BillingService",
+       "open_transactions": 2,
+       "transaction_started": "2026-12-05 19:40:52",
+       "transaction_age_sec": 68,
+       "idle_sec": null,
+       "current_statement": "UPDATE dbo.Orders SET Amount = Amount + 1 WHERE OrderID = 10",
+       "last_batch_text": null,
+       "blocking": []
+      }
+     ]
+    },
+    "sessions_blocked_total": 3,
+    "max_wait_sec": 81.2,
+    "objects_involved": [
+     "BlockingLab.dbo.Customers (index: PK_Customers)",
+     "BlockingLab.dbo.Orders (index: PK_Orders)"
+    ],
+    "severity": "HIGH",
+    "diagnosis": null
+   }
+  ]
+ },
+ "long_running": [
+  {
+   "session_id": 88,
+   "request_id": 0,
+   "start_time": "2026-12-05 19:35:12",
+   "elapsed_sec": 412,
+   "status": "running",
+   "command": "SELECT",
+   "wait_type": "PAGEIOLATCH_SH",
+   "wait_ms": 12,
+   "last_wait_type": "PAGEIOLATCH_SH",
+   "blocking_session_id": 0,
+   "cpu_ms": 188400,
+   "logical_reads": 18400211,
+   "reads": 920114,
+   "writes": 0,
+   "granted_kb": 1024,
+   "dop": 1,
+   "percent_complete": 0,
+   "database_name": "BlockingLab",
+   "login_name": "DEMO\\svc_reports",
+   "host_name": "DEMO-APP03",
+   "program_name": "ReportService",
+   "statement_text": "SELECT o.OrderID, o.Amount, o.Status, c.CustomerName FROM dbo.Orders AS o JOIN dbo.Customers AS c ON c.CustomerID = o.CustomerID WHERE o.CustomerRef = @CustomerRef AND o.CreatedAt >= @Since ORDER BY o.CreatedAt DESC",
+   "object_name": "usp_CustomerOrderHistory",
+   "query_hash": "0x8A1F22C9D04B7E31"
+  },
+  {
+   "session_id": 63,
+   "request_id": 0,
+   "start_time": "2026-12-05 19:40:39",
+   "elapsed_sec": 81,
+   "status": "suspended",
+   "command": "SELECT",
+   "wait_type": "LCK_M_S",
+   "wait_ms": 81200,
+   "last_wait_type": "LCK_M_S",
+   "blocking_session_id": 60,
+   "cpu_ms": 2,
+   "logical_reads": 3,
+   "reads": 0,
+   "writes": 0,
+   "granted_kb": 0,
+   "dop": 1,
+   "percent_complete": 0,
+   "database_name": "BlockingLab",
+   "login_name": "DEMO\\svc_reports",
+   "host_name": "DEMO-APP03",
+   "program_name": "ReportService",
+   "statement_text": "SELECT OrderID, Status FROM dbo.Orders WHERE OrderID = 50",
+   "object_name": null,
+   "query_hash": "0x11C0AB34E2D9F710"
+  }
+ ],
+ "deadlocks": {
+  "timestamps": [
+   "2026-12-05 19:41:05.112",
+   "2026-12-05 14:02:44.870"
+  ]
+ },
+ "query_store": {
+  "databases": [
+   "BlockingLab",
+   "DemoDB"
+  ],
+  "plans": [
+   {
+    "query_id": 41,
+    "plan_id": 77,
+    "is_forced_plan": false,
+    "object_name": "usp_CustomerOrderHistory",
+    "query_text": "SELECT o.OrderID, o.Amount, o.Status, c.CustomerName FROM dbo.Orders AS o JOIN dbo.Customers AS c ON c.CustomerID = o.CustomerID WHERE o.CustomerRef = @CustomerRef AND o.CreatedAt >= @Since ORDER BY o.CreatedAt DESC",
+    "executions": 1820,
+    "total_duration_ms": 69160.0,
+    "avg_duration_ms": 38.0,
+    "min_duration_ms": 4.1,
+    "max_duration_ms": 410.0,
+    "avg_cpu_ms": 30.2,
+    "avg_logical_reads": 1210,
+    "avg_rows": 14,
+    "last_execution_utc": "2026-12-05 19:38:00"
+   },
+   {
+    "query_id": 41,
+    "plan_id": 93,
+    "is_forced_plan": false,
+    "object_name": "usp_CustomerOrderHistory",
+    "query_text": "SELECT o.OrderID, o.Amount, o.Status, c.CustomerName FROM dbo.Orders AS o JOIN dbo.Customers AS c ON c.CustomerID = o.CustomerID WHERE o.CustomerRef = @CustomerRef AND o.CreatedAt >= @Since ORDER BY o.CreatedAt DESC",
+    "executions": 240,
+    "total_duration_ms": 2188800.0,
+    "avg_duration_ms": 9120.0,
+    "min_duration_ms": 4800.0,
+    "max_duration_ms": 61200.0,
+    "avg_cpu_ms": 7020.0,
+    "avg_logical_reads": 1840220,
+    "avg_rows": 48210,
+    "last_execution_utc": "2026-12-05 19:38:00"
+   },
+   {
+    "query_id": 12,
+    "plan_id": 15,
+    "is_forced_plan": false,
+    "object_name": "usp_GetOrderStatus",
+    "query_text": "SELECT Status FROM dbo.Orders WHERE OrderID = @OrderID",
+    "executions": 96000,
+    "total_duration_ms": 201600.0,
+    "avg_duration_ms": 2.1,
+    "min_duration_ms": 0.4,
+    "max_duration_ms": 980.0,
+    "avg_cpu_ms": 1.1,
+    "avg_logical_reads": 14,
+    "avg_rows": 1,
+    "last_execution_utc": "2026-12-05 19:38:00"
+   },
+   {
+    "query_id": 57,
+    "plan_id": 120,
+    "is_forced_plan": false,
+    "object_name": null,
+    "query_text": "SELECT CustomerID, SUM(Amount) FROM dbo.Orders GROUP BY CustomerID",
+    "executions": 310,
+    "total_duration_ms": 198400.0,
+    "avg_duration_ms": 640.0,
+    "min_duration_ms": 590.0,
+    "max_duration_ms": 910.0,
+    "avg_cpu_ms": 600.0,
+    "avg_logical_reads": 210500,
+    "avg_rows": 1000,
+    "last_execution_utc": "2026-12-05 19:38:00"
+   },
+   {
+    "query_id": 88,
+    "plan_id": 140,
+    "is_forced_plan": false,
+    "object_name": "usp_MonthEndBilling",
+    "query_text": "UPDATE dbo.Orders SET Status = 'BILLED' WHERE CreatedAt < @Cutoff AND Status = 'NEW'",
+    "executions": 44,
+    "total_duration_ms": 53240.0,
+    "avg_duration_ms": 1210.0,
+    "min_duration_ms": 40.0,
+    "max_duration_ms": 30500.0,
+    "avg_cpu_ms": 880.0,
+    "avg_logical_reads": 98000,
+    "avg_rows": 2200,
+    "last_execution_utc": "2026-12-05 19:38:00"
+   }
+  ]
+ }
+}

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ShowPlanXML xmlns="http://schemas.microsoft.com/sqlserver/2004/07/showplan" Version="1.564" Build="16.0.4305.5">
+ <BatchSequence><Batch><Statements>
+  <StmtSimple StatementText="SELECT o.OrderID, o.Amount, o.Status, c.CustomerName FROM dbo.Orders AS o JOIN dbo.Customers AS c ON c.CustomerID = o.CustomerID WHERE o.CustomerRef = @CustomerRef AND o.CreatedAt &gt;= @Since ORDER BY o.CreatedAt DESC" StatementId="1" StatementCompId="1" StatementType="SELECT" StatementSubTreeCost="38.6214" StatementEstRows="12" StatementOptmLevel="FULL" CardinalityEstimationModelVersion="160">
+   <QueryPlan DegreeOfParallelism="1" NonParallelPlanReason="CouldNotGenerateValidParallelPlan" CompileTime="6" CompileCPU="6" CompileMemory="512" MemoryGrant="1024">
+    <MemoryGrantInfo SerialRequiredMemory="512" SerialDesiredMemory="1024" RequestedMemory="1024" GrantedMemory="1024" MaxUsedMemory="1024"/>
+    <WaitStats><Wait WaitType="PAGEIOLATCH_SH" WaitTimeMs="4120" WaitCount="2210"/><Wait WaitType="SOS_SCHEDULER_YIELD" WaitTimeMs="380" WaitCount="910"/></WaitStats>
+    <MissingIndexes><MissingIndexGroup Impact="91.7"><MissingIndex Database="[BlockingLab]" Schema="[dbo]" Table="[Orders]">
+      <ColumnGroup Usage="EQUALITY"><Column Name="[CustomerRef]" ColumnId="7"/></ColumnGroup>
+      <ColumnGroup Usage="INEQUALITY"><Column Name="[CreatedAt]" ColumnId="5"/></ColumnGroup>
+      <ColumnGroup Usage="INCLUDE"><Column Name="[Amount]" ColumnId="3"/><Column Name="[Status]" ColumnId="4"/></ColumnGroup>
+    </MissingIndex></MissingIndexGroup></MissingIndexes>
+    <Warnings><PlanAffectingConvert ConvertIssue="Seek Plan" Expression="CONVERT_IMPLICIT(nvarchar(20),[o].[CustomerRef],0)=[@CustomerRef]"/></Warnings>
+    <RelOp NodeId="0" PhysicalOp="Sort" LogicalOp="Sort" EstimateRows="12" EstimateIO="0.0112" EstimateCPU="0.0001" EstimatedTotalSubtreeCost="38.6214" Parallel="0">
+     <RunTimeInformation><RunTimeCountersPerThread Thread="0" ActualRows="48210" ActualExecutions="1"/></RunTimeInformation>
+     <Warnings><SpillToTempDb SpillLevel="1" SpilledThreadCount="1"/></Warnings>
+     <Sort Distinct="0">
+      <RelOp NodeId="1" PhysicalOp="Nested Loops" LogicalOp="Inner Join" EstimateRows="12" EstimatedTotalSubtreeCost="38.5010" Parallel="0">
+       <RunTimeInformation><RunTimeCountersPerThread Thread="0" ActualRows="48210" ActualExecutions="1"/></RunTimeInformation>
+       <NestedLoops Optimized="0">
+        <RelOp NodeId="2" PhysicalOp="Nested Loops" LogicalOp="Inner Join" EstimateRows="12" EstimatedTotalSubtreeCost="36.2000" Parallel="0">
+         <RunTimeInformation><RunTimeCountersPerThread Thread="0" ActualRows="48210" ActualExecutions="1"/></RunTimeInformation>
+         <NestedLoops Optimized="0">
+          <RelOp NodeId="3" PhysicalOp="Clustered Index Scan" LogicalOp="Clustered Index Scan" EstimateRows="12" TableCardinality="2400000" EstimatedTotalSubtreeCost="21.4000" Parallel="0">
+           <RunTimeInformation><RunTimeCountersPerThread Thread="0" ActualRows="48210" ActualExecutions="1"/></RunTimeInformation>
+           <IndexScan Ordered="0"><Object Database="[BlockingLab]" Schema="[dbo]" Table="[Orders]" Index="[PK_Orders]" Alias="[o]"/>
+            <Predicate><ScalarOperator ScalarString="CONVERT_IMPLICIT(nvarchar(20),[o].[CustomerRef],0)=[@CustomerRef]"/></Predicate></IndexScan>
+          </RelOp>
+          <RelOp NodeId="5" PhysicalOp="Key Lookup" LogicalOp="Key Lookup" EstimateRows="1" EstimateRebinds="11" EstimateRewinds="0" EstimatedTotalSubtreeCost="14.7000" Parallel="0">
+           <RunTimeInformation><RunTimeCountersPerThread Thread="0" ActualRows="48210" ActualExecutions="48210"/></RunTimeInformation>
+           <IndexScan Lookup="1"><Object Database="[BlockingLab]" Schema="[dbo]" Table="[Orders]" Index="[PK_Orders]" Alias="[o]"/></IndexScan>
+          </RelOp>
+         </NestedLoops>
+        </RelOp>
+        <RelOp NodeId="7" PhysicalOp="Clustered Index Seek" LogicalOp="Clustered Index Seek" EstimateRows="1" EstimateRebinds="11" EstimatedTotalSubtreeCost="2.3010" Parallel="0">
+         <RunTimeInformation><RunTimeCountersPerThread Thread="0" ActualRows="48210" ActualExecutions="48210"/></RunTimeInformation>
+         <IndexScan><Object Database="[BlockingLab]" Schema="[dbo]" Table="[Customers]" Index="[PK_Customers]" Alias="[c]"/></IndexScan>
+        </RelOp>
+       </NestedLoops>
+      </RelOp>
+     </Sort>
+    </RelOp>
+    <ParameterList>
+     <ColumnReference Column="@Since" ParameterDataType="datetime2(0)" ParameterCompiledValue="'2026-12-01 00:00:00'" ParameterRuntimeValue="'2026-01-01 00:00:00'"/>
+     <ColumnReference Column="@CustomerRef" ParameterDataType="nvarchar(20)" ParameterCompiledValue="N'CUST-00042'" ParameterRuntimeValue="N'CUST-00001'"/>
+    </ParameterList>
+   </QueryPlan>
+  </StmtSimple>
+ </Statements></Batch></BatchSequence>
+</ShowPlanXML>

@@ -1,0 +1,6 @@
+mcp>=2.3,<3
+pyodbc>=5.1
+python-dotenv>=1.0
+starlette>=0.40
+uvicorn>=0.30
+pywin32>=306; sys_platform == "win32"

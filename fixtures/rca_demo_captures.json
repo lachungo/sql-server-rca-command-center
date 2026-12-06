@@ -1,0 +1,414 @@
+{
+ "_note": "DEMO FIXTURE. Built only from the masked sample reports RCA_Sample_93 / RCA_Sample_95 (DemoDB). Environment and account identifiers were replaced; diagnostic values are retained. Values not present in those reports are null.",
+ "captures": {
+  "93": {
+   "capture": {
+    "CaptureRunID": 93,
+    "TargetDatabase": "DemoDB",
+    "CaptureReason": "SCRIPT 111L v1.2 DEMODB PARAMETER + ACTUAL PLAN + HTML POSITIVE CONTROL",
+    "StartTimeUTC": "2026-08-23 17:56:19.196",
+    "EndTimeUTC": "2026-08-23 17:58:24.149",
+    "CaptureStatus": "ANALYZED"
+   },
+   "summary": {
+    "PrimaryCauseDisplayName": "Memory grant / spill",
+    "PrimaryCauseCategory": "MEMORY_GRANT_SPILL",
+    "PrimaryConfidence": "MEDIUM",
+    "ArbitrationStatus": "ONE_SUPPORTED_PRIMARY_CAUSE",
+    "PrimaryExecutionEvidenceID": 357,
+    "PrimarySessionID": 94,
+    "SupportedCauseCount": 2,
+    "PrimaryCauseCount": 1
+   },
+   "final_causes": [
+    {
+     "RootCauseRole": "PRIMARY",
+     "CauseCategory": "MEMORY_GRANT_SPILL",
+     "CauseDisplayName": "Memory grant / spill",
+     "Confidence": "MEDIUM",
+     "ImpactedExecutionEvidenceID": 357,
+     "ImpactedRequestCount": 1,
+     "CorrelationKey": "EXEC:357"
+    },
+    {
+     "RootCauseRole": "CONTRIBUTING",
+     "CauseCategory": "CPU_SCHEDULER_PRESSURE",
+     "CauseDisplayName": "CPU / scheduler pressure",
+     "Confidence": "MEDIUM",
+     "ImpactedExecutionEvidenceID": 385,
+     "ImpactedRequestCount": 1,
+     "CorrelationKey": "EXEC:385"
+    }
+   ],
+   "ranking": [
+    {
+     "ArbitrationRank": 1,
+     "CauseCategory": "MEMORY_GRANT_SPILL",
+     "CauseDisplayName": "Memory grant / spill",
+     "RootCauseRole": "PRIMARY",
+     "Confidence": "MEDIUM",
+     "CorrelationKey": "EXEC:357",
+     "PriorityScore": null,
+     "EvidenceCount": null
+    },
+    {
+     "ArbitrationRank": 2,
+     "CauseCategory": "CPU_SCHEDULER_PRESSURE",
+     "CauseDisplayName": "CPU / scheduler pressure",
+     "RootCauseRole": "CONTRIBUTING",
+     "Confidence": "MEDIUM",
+     "CorrelationKey": "EXEC:385",
+     "PriorityScore": null,
+     "EvidenceCount": null
+    }
+   ],
+   "blocking": [],
+   "cpu": [
+    {
+     "RootCauseRole": "CONTRIBUTING",
+     "Confidence": "MEDIUM",
+     "PrimaryExecutionEvidenceID": 385,
+     "PeakSqlCpuPercent": 3.0,
+     "AvgSqlCpuPercent": 1.58,
+     "PeakRunnableTasks": 0,
+     "AvgRunnableTasks": 0.0,
+     "CapturedExecutionCount": 167,
+     "TopExecutionCPUSharePercent": 2.5461,
+     "ExecSubmittedCommand": "SELECT\n      @MatchedRows = COUNT_BIG(*)\n    , @CalculatedValue = CHECKSUM_AGG(BINARY_CHECKSUM(HASHBYTES('SHA2_512', CONCAT(SearchText,'|',Amount,'|',CreatedUTC))))\nFROM dbo.RCA_ParameterPlanDemo\nWHERE CustomerGroup >= @CustomerGroup\n  AND Amount >= @MinimumAmount\n  AND SearchText LIKE '%' + @SearchToken + '%'\nOPTION (MAXDOP 1)",
+     "LinkedPlanEvidenceID": 611,
+     "RecommendedAction": "Correlate server CPU samples with the highest CPU-consuming executions and confirm whether SQL Server remained the dominant host CPU consumer."
+    }
+   ],
+   "memory": [
+    {
+     "PressureSubtype": "MEMORY_HEALTHY",
+     "RootCauseRole": "CONTRIBUTING",
+     "Confidence": "LOW",
+     "MinBufferCacheHitRatio": 100.0,
+     "AvgBufferCacheHitRatio": 100.0,
+     "MinPLESeconds": 948142,
+     "AvgPLESeconds": 948200.67,
+     "PeakMemoryGrantsPending": 0,
+     "MinAvailablePhysicalMemoryMB": 35171.2,
+     "MaxTargetMemoryDeficitMB": 7297.93,
+     "EvidenceSummary": "Memory subtype=MEMORY_HEALTHY; samples=24; observation=116.69 sec; peak memory grants pending=0; grant-pressure samples=0; minimum available physical memory=35171.20 MB; average available physical memory=35421.62 MB; low-memory samples=0; severe-low-memory samples=0; minimum Buffer Cache Hit Ratio=100.0000%; average Buffer Cache Hit Ratio=100.0000%; low-buffer-cache samples=0; minimum PLE=948142 sec; average PLE=948200.67 sec; maximum PLE=948259 sec; PLE collapse=0.0123%; PLE-collapse pressure=NO; average total server memory=9086.24 MB; maximum target server memory=16384.00 MB; maximum target deficit=7297.93 MB; target-deficit samples=24.",
+     "RecommendedAction": "Memory-health signals were evaluated and did not provide strong enough corroborating evidence to declare instance memory pressure. Do not change max server memory or add RAM solely from this capture."
+    }
+   ],
+   "example_execution_id": 358,
+   "executions": {
+    "357": {
+     "ExecutionEvidenceID": 357,
+     "SessionID": 94,
+     "DatabaseName": "DemoDB",
+     "EventTimeUTC": "2026-08-23 17:56:30.053",
+     "SubmittedCommand": "SELECT StatMan([SC0], [SB0000]) FROM (SELECT TOP 100 PERCENT [SC0], step_direction([SC0]) over (order by NULL) AS [SB0000]  FROM (SELECT [SearchText] AS [SC0] FROM [dbo].[RCA_ParameterPlanDemo] TABLESAMPLE SYSTEM (@samplePercent PERCENT) WITH (READUNCOMMITTED) ) AS _MS_UPDSTATS_TBL_HELPER ORDER BY [SC0], [SB0000] ) AS _MS_UPDSTATS_TBL  OPTION (MAXDOP 4, RECOMPILE)",
+     "HostName": "DEMO-HOST",
+     "ProgramName": "Microsoft SQL Server Management Studio - Query",
+     "LoginName": "DEMO-HOST\\demo_user",
+     "CPUms": 219.0,
+     "DurationMs": 306.596,
+     "LogicalReads": 3432,
+     "PlanEvidenceID": 639,
+     "Parameters": [],
+     "Findings": [
+      {
+       "Severity": "HIGH",
+       "FindingType": "TEMPDB_SPILL",
+       "FindingText": "Runtime spill detected on Sort NodeId 1.",
+       "RecommendedAction": "Check cardinality estimates and memory grant sizing before increasing server memory."
+      },
+      {
+       "Severity": "HIGH",
+       "FindingType": "MEMORY_SPILL",
+       "FindingText": "Runtime spill detected in Sort / Sort at NodeId 1. Requested memory=11240 KB; granted=11240 KB; max used=11240 KB; DOP=1. Estimate/actual ratio=1.0074.",
+       "RecommendedAction": "Inspect the spilling operator, memory grant, cardinality estimates, and tempdb impact. A runtime spill is hard evidence of a spill event, but root-cause classification must still evaluate whether an upstream parameter/statistics detector explains the grant problem."
+      }
+     ]
+    },
+    "358": {
+     "ExecutionEvidenceID": 358,
+     "SessionID": 94,
+     "DatabaseName": "DemoDB",
+     "EventTimeUTC": "2026-08-23 17:57:32.248",
+     "SubmittedCommand": "SELECT\n      @MatchedRows = COUNT_BIG(*)\n    , @CalculatedValue = CHECKSUM_AGG(BINARY_CHECKSUM(HASHBYTES('SHA2_512', CONCAT(SearchText,'|',Amount,'|',CreatedUTC))))\nFROM dbo.RCA_ParameterPlanDemo\nWHERE CustomerGroup >= @CustomerGroup\n  AND Amount >= @MinimumAmount\n  AND SearchText LIKE '%' + @SearchToken + '%'\nOPTION (MAXDOP 1)",
+     "CPUms": 47.0,
+     "DurationMs": 66.441,
+     "LogicalReads": 5163,
+     "PlanEvidenceID": 455,
+     "Parameters": [
+      {
+       "ParameterName": "@CalculatedValue",
+       "ParameterDataType": "bigint",
+       "ParameterRuntimeValue": "(-1568735089)",
+       "ParameterCompiledValue": null
+      },
+      {
+       "ParameterName": "@MatchedRows",
+       "ParameterDataType": "bigint",
+       "ParameterRuntimeValue": "(7200)",
+       "ParameterCompiledValue": null
+      },
+      {
+       "ParameterName": "@SearchToken",
+       "ParameterDataType": "varchar(40)",
+       "ParameterRuntimeValue": "'DEMODB-RCA-PARAMETER-DEMO'",
+       "ParameterCompiledValue": "'DEMODB-RCA-PARAMETER-DEMO'"
+      },
+      {
+       "ParameterName": "@MinimumAmount",
+       "ParameterDataType": "decimal(19,4)",
+       "ParameterRuntimeValue": "(4250.7500)",
+       "ParameterCompiledValue": "(1250.0000)"
+      },
+      {
+       "ParameterName": "@CustomerGroup",
+       "ParameterDataType": "int",
+       "ParameterRuntimeValue": "(800)",
+       "ParameterCompiledValue": "(100)"
+      }
+     ],
+     "Findings": [
+      {
+       "Severity": "MEDIUM",
+       "FindingType": "CARDINALITY_MISMATCH",
+       "FindingText": "Operator Clustered Index Scan estimated 133745 row(s) but processed 7200.0000. Estimate/actual ratio=0.0538.",
+       "RecommendedAction": "Review runtime parameter values, statistics quality, data skew, and parameter-sensitive plan behavior."
+      },
+      {
+       "Severity": "MEDIUM",
+       "FindingType": "IMPLICIT_CONVERSION",
+       "FindingText": "Implicit conversion detected in or below Compute Scalar NodeId 0.",
+       "RecommendedAction": "Review parameter/column data types because conversions can prevent seeks and distort cardinality estimates."
+      },
+      {
+       "Severity": "MEDIUM",
+       "FindingType": "IMPLICIT_CONVERSION",
+       "FindingText": "Implicit conversion detected in or below Compute Scalar NodeId 2.",
+       "RecommendedAction": "Review parameter/column data types because conversions can prevent seeks and distort cardinality estimates."
+      },
+      {
+       "Severity": "MEDIUM",
+       "FindingType": "IMPLICIT_CONVERSION",
+       "FindingText": "Implicit conversion detected in or below Stream Aggregate NodeId 1.",
+       "RecommendedAction": "Review parameter/column data types because conversions can prevent seeks and distort cardinality estimates."
+      },
+      {
+       "Severity": "MEDIUM",
+       "FindingType": "LARGE_SCAN",
+       "FindingText": "Clustered Index Scan read approximately 180000.0000 row(s) from [RCA_ParameterPlanDemo] using [PK_RCA_ParameterPlanDemo].",
+       "RecommendedAction": "Validate whether the scan is appropriate; review predicates, index selectivity, covering strategy, and statistics before adding an index."
+      }
+     ]
+    },
+    "385": {
+     "ExecutionEvidenceID": 385,
+     "DatabaseName": "DemoDB",
+     "SubmittedCommand": "SELECT\n      @MatchedRows = COUNT_BIG(*)\n    , @CalculatedValue = CHECKSUM_AGG(BINARY_CHECKSUM(HASHBYTES('SHA2_512', CONCAT(SearchText,'|',Amount,'|',CreatedUTC))))\nFROM dbo.RCA_ParameterPlanDemo\nWHERE CustomerGroup >= @CustomerGroup\n  AND Amount >= @MinimumAmount\n  AND SearchText LIKE '%' + @SearchToken + '%'\nOPTION (MAXDOP 1)",
+     "PlanEvidenceID": 611
+    }
+   }
+  },
+  "95": {
+   "capture": {
+    "CaptureRunID": 95,
+    "TargetDatabase": "DemoDB",
+    "CaptureReason": "SCRIPT 111O DemoDB blocking + CPU/memory multi-request positive control",
+    "StartTimeUTC": "2026-08-23 22:34:59.704",
+    "EndTimeUTC": "2026-08-23 22:36:28.929",
+    "CaptureStatus": "ANALYZED"
+   },
+   "summary": {
+    "PrimaryCauseDisplayName": "Blocking / wait-chain contention",
+    "PrimaryCauseCategory": "BLOCKING_WAIT_CHAIN",
+    "PrimaryConfidence": "HIGH",
+    "ArbitrationStatus": "MULTIPLE_PRIMARY_CAUSES_REQUIRE_ARBITRATION_REVIEW",
+    "PrimaryExecutionEvidenceID": 418,
+    "PrimarySessionID": 87,
+    "SupportedCauseCount": 3,
+    "PrimaryCauseCount": 2
+   },
+   "final_causes": [
+    {
+     "RootCauseRole": "PRIMARY",
+     "CauseCategory": "BLOCKING_WAIT_CHAIN",
+     "CauseDisplayName": "Blocking / wait-chain contention",
+     "Confidence": "HIGH",
+     "ImpactedExecutionEvidenceID": null,
+     "ImpactedRequestCount": 3,
+     "CorrelationKey": null,
+     "HeadBlockerSessionID": 87,
+     "BlockingDepth": 1,
+     "MaxObservedWaitMs": 70451
+    },
+    {
+     "RootCauseRole": "PRIMARY",
+     "CauseCategory": "MEMORY_GRANT_SPILL",
+     "CauseDisplayName": "Memory grant / spill",
+     "Confidence": "MEDIUM",
+     "ImpactedExecutionEvidenceID": 417,
+     "ImpactedRequestCount": 1,
+     "CorrelationKey": "EXEC:417"
+    },
+    {
+     "RootCauseRole": "CONTRIBUTING",
+     "CauseCategory": "CPU_SCHEDULER_PRESSURE",
+     "CauseDisplayName": "CPU / scheduler pressure",
+     "Confidence": "LOW",
+     "ImpactedExecutionEvidenceID": 417,
+     "ImpactedRequestCount": 1,
+     "CorrelationKey": "EXEC:417"
+    }
+   ],
+   "ranking": [
+    {
+     "ArbitrationRank": 1,
+     "CauseCategory": "BLOCKING_WAIT_CHAIN",
+     "CauseDisplayName": "Blocking / wait-chain contention",
+     "RootCauseRole": "PRIMARY",
+     "Confidence": "HIGH",
+     "CorrelationKey": null,
+     "PriorityScore": null,
+     "EvidenceCount": null
+    },
+    {
+     "ArbitrationRank": 2,
+     "CauseCategory": "MEMORY_GRANT_SPILL",
+     "CauseDisplayName": "Memory grant / spill",
+     "RootCauseRole": "PRIMARY",
+     "Confidence": "MEDIUM",
+     "CorrelationKey": "EXEC:417",
+     "PriorityScore": null,
+     "EvidenceCount": null
+    },
+    {
+     "ArbitrationRank": 3,
+     "CauseCategory": "CPU_SCHEDULER_PRESSURE",
+     "CauseDisplayName": "CPU / scheduler pressure",
+     "RootCauseRole": "CONTRIBUTING",
+     "Confidence": "LOW",
+     "CorrelationKey": "EXEC:417",
+     "PriorityScore": null,
+     "EvidenceCount": null
+    }
+   ],
+   "blocking": [
+    {
+     "HeadBlockerSessionID": 87,
+     "VictimSessionID": 94,
+     "VictimExecutionEvidenceID": 418,
+     "WaitType": "LCK_M_X",
+     "WaitDurationMs": 70446,
+     "BlockingDepth": 1,
+     "SampleCount": 33,
+     "VictimStatement": "UPDATE dbo.RCA_111O_BlockingDemo\n   SET LastVictimLabel=@VictimLabel\n WHERE RowID=@RowID",
+     "HeadBlockerStatement": "WAITFOR DELAY '00:01:15';"
+    },
+    {
+     "HeadBlockerSessionID": 87,
+     "VictimSessionID": 98,
+     "VictimExecutionEvidenceID": 428,
+     "WaitType": "LCK_M_X",
+     "WaitDurationMs": 70451,
+     "BlockingDepth": 1,
+     "SampleCount": 33,
+     "VictimStatement": "UPDATE dbo.RCA_111O_BlockingDemo\n   SET LastVictimLabel=@VictimLabel\n WHERE RowID=@RowID",
+     "HeadBlockerStatement": "WAITFOR DELAY '00:01:15';"
+    },
+    {
+     "HeadBlockerSessionID": 87,
+     "VictimSessionID": 99,
+     "VictimExecutionEvidenceID": 423,
+     "WaitType": "LCK_M_X",
+     "WaitDurationMs": 70450,
+     "BlockingDepth": 1,
+     "SampleCount": 33,
+     "VictimStatement": "UPDATE dbo.RCA_111O_BlockingDemo\n   SET LastVictimLabel=@VictimLabel\n WHERE RowID=@RowID",
+     "HeadBlockerStatement": "WAITFOR DELAY '00:01:15';"
+    }
+   ],
+   "cpu": [
+    {
+     "RootCauseRole": "CONTRIBUTING",
+     "Confidence": "LOW",
+     "PrimaryExecutionEvidenceID": 417,
+     "PeakSqlCpuPercent": 6.0,
+     "AvgSqlCpuPercent": 2.91,
+     "PeakRunnableTasks": 3,
+     "AvgRunnableTasks": 0.34,
+     "CapturedExecutionCount": 1,
+     "TopExecutionCPUSharePercent": 100.0,
+     "ExecSubmittedCommand": "USE DemoDB;\nSET NOCOUNT ON;\nDECLARE @Until datetime2(0)=DATEADD(second,65,SYSDATETIME());\nDECLARE @Iteration int=0;\nWHILE SYSDATETIME()<@Until\nBEGIN\n    SET @Iteration+=1;\n    IF @Iteration%2=1\n        EXEC dbo.usp_RCA_111O_CPUAndMemory @CustomerGroup=150, @SearchToken='DEMODB-111O-COMPILED', @MinimumAmount=2500.7500;\n    ELSE\n        EXEC dbo.usp_RCA_111O_CPUAndMemory @CustomerGroup=700, @SearchToken='DEMODB-111O-RUNTIME', @MinimumAmount=12000.7500;\nEND;",
+     "LinkedPlanEvidenceID": 853,
+     "RecommendedAction": "Review the top CPU-consuming execution first: validate plan shape, row estimates, logical reads, parameter values, parallelism, and application ownership; then re-test after the least invasive corrective change."
+    }
+   ],
+   "memory": [
+    {
+     "PressureSubtype": "MEMORY_HEALTHY",
+     "RootCauseRole": "CONTRIBUTING",
+     "Confidence": "LOW",
+     "MinBufferCacheHitRatio": 100.0,
+     "AvgBufferCacheHitRatio": 100.0,
+     "MinPLESeconds": 964862,
+     "AvgPLESeconds": 964901.83,
+     "PeakMemoryGrantsPending": 0,
+     "MinAvailablePhysicalMemoryMB": 35980.04,
+     "MaxTargetMemoryDeficitMB": 7149.16,
+     "EvidenceSummary": "Memory subtype=MEMORY_HEALTHY; samples=35; observation=89.19 sec; peak memory grants pending=0; grant-pressure samples=0; minimum available physical memory=35980.04 MB; average available physical memory=36035.52 MB; low-memory samples=0; severe-low-memory samples=0; minimum Buffer Cache Hit Ratio=100.0000%; average Buffer Cache Hit Ratio=100.0000%; low-buffer-cache samples=0; minimum PLE=964862 sec; average PLE=964901.83 sec; maximum PLE=964950 sec; PLE collapse=0.0091%; PLE-collapse pressure=NO; average total server memory=9295.66 MB; maximum target server memory=16384.00 MB; maximum target deficit=7149.16 MB; target-deficit samples=35; stronger upstream cause=BLOCKING_WAIT_CHAIN.",
+     "RecommendedAction": "Memory-health signals were evaluated and did not provide strong enough corroborating evidence to declare instance memory pressure. Do not change max server memory or add RAM solely from this capture."
+    }
+   ],
+   "example_execution_id": 418,
+   "executions": {
+    "418": {
+     "ExecutionEvidenceID": 418,
+     "SessionID": 94,
+     "DatabaseName": "DemoDB",
+     "EventTimeUTC": "2026-08-23 22:36:15.490",
+     "SubmittedCommand": "UPDATE dbo.RCA_111O_BlockingDemo\n   SET LastVictimLabel=@VictimLabel\n WHERE RowID=@RowID",
+     "HostName": "DEMO-HOST",
+     "ProgramName": "SQLAgent - TSQL JobStep (Job 0x00000000000000000000000000000000 : Step 1)",
+     "LoginName": "DEMO\\sql_agent",
+     "CPUms": 0.0,
+     "DurationMs": 70948.318,
+     "LogicalReads": 5,
+     "PlanEvidenceID": 881,
+     "Parameters": [
+      {
+       "ParameterName": "@VictimLabel",
+       "ParameterDataType": "varchar(50)",
+       "ParameterRuntimeValue": "'VICTIM-1'",
+       "ParameterCompiledValue": "'VICTIM-2'"
+      },
+      {
+       "ParameterName": "@RowID",
+       "ParameterDataType": "int",
+       "ParameterRuntimeValue": "(1)",
+       "ParameterCompiledValue": "(2)"
+      }
+     ],
+     "Findings": []
+    },
+    "417": {
+     "ExecutionEvidenceID": 417,
+     "DatabaseName": "DemoDB",
+     "SubmittedCommand": "USE DemoDB;\nSET NOCOUNT ON;\nDECLARE @Until datetime2(0)=DATEADD(second,65,SYSDATETIME());\nDECLARE @Iteration int=0;\nWHILE SYSDATETIME()<@Until\nBEGIN\n    SET @Iteration+=1;\n    IF @Iteration%2=1\n        EXEC dbo.usp_RCA_111O_CPUAndMemory @CustomerGroup=150, @SearchToken='DEMODB-111O-COMPILED', @MinimumAmount=2500.7500;\n    ELSE\n        EXEC dbo.usp_RCA_111O_CPUAndMemory @CustomerGroup=700, @SearchToken='DEMODB-111O-RUNTIME', @MinimumAmount=12000.7500;\nEND;",
+     "PlanEvidenceID": 853
+    },
+    "423": {
+     "ExecutionEvidenceID": 423,
+     "SessionID": 99,
+     "DatabaseName": "DemoDB",
+     "SubmittedCommand": "UPDATE dbo.RCA_111O_BlockingDemo\n   SET LastVictimLabel=@VictimLabel\n WHERE RowID=@RowID"
+    },
+    "428": {
+     "ExecutionEvidenceID": 428,
+     "SessionID": 98,
+     "DatabaseName": "DemoDB",
+     "SubmittedCommand": "UPDATE dbo.RCA_111O_BlockingDemo\n   SET LastVictimLabel=@VictimLabel\n WHERE RowID=@RowID"
+    }
+   }
+  }
+ }
+}
