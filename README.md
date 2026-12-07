@@ -1,10 +1,23 @@
-# SQL Server RCA Command Center
+<div align="center">
 
-**Evidence-driven root cause analysis for SQL Server · read-only · MCP-ready**
+# SQL Server RCA Toolkit Command Center
+
+### From "the app is slow" to a root cause you can defend
+
+**The console for the [Agentic AI RCA Toolkit](https://github.com/lachungo/agentic-ai-rca-toolkit) · read-only · deterministic · MCP-ready**
+
 SQL-IT-Tech Solutions · Louis Achungo · v0.8.2
 
+[LinkedIn](https://www.linkedin.com/in/louis-achungo/) ·
+[Portfolio](https://sql-it-techsolutions.com/) ·
+[Always On Command Center](https://github.com/lachungo/sql-server-always-on-command-center)
+
+</div>
+
+---
+
 > "The app is slow" is the most common ticket a DBA gets and the hardest one to answer quickly.
-> RCA Command Center lines up blocking, waits, plans, Query Store, deadlocks and the transaction log against one
+> RCA Toolkit Command Center lines up blocking, waits, plans, Query Store, deadlocks and the transaction log against one
 > incident window and answers the question a DBA is really asked: **what is the cause, what is only a symptom,
 > what started first, and what can be ruled out.**
 
@@ -19,15 +32,15 @@ but with fewer than 0.01 sessions waiting on it, the console calls that backgrou
 At my current client I was getting "the application is slow" complaints daily. Tracing them by hand meant jumping
 between blocking scripts, wait statistics, Query Store and execution plans, then correlating them in my head.
 That work found parameter-sniffing procedures that went from 2.5+ hours to 8 minutes or less once their plans were
-stabilised with Query Store. That became my Query Plan Stability work. RCA Command Center is the tool I wanted on day one: the
+stabilised with Query Store. That became my Query Plan Stability work. RCA Toolkit Command Center is the tool I wanted on day one: the
 correlation done for you, with the reasoning shown.
 
 ## Where it fits: beside your monitoring tools, not instead of them
 
 SQL Sentry, SolarWinds DPA, Redgate Monitor and `sp_WhoIsActive` are excellent at **collecting and showing**
-signals. RCA Command Center starts where they stop: it **reasons over** the signals for one incident window.
+signals. RCA Toolkit Command Center starts where they stop: it **reasons over** the signals for one incident window.
 
-| Question | Typical monitoring view | RCA Command Center |
+| Question | Typical monitoring view | RCA Toolkit Command Center |
 |---|---|---|
 | What was wrong between 5:08 and 5:16? | Charts per metric for the period | One verdict: root cause, contributing domains, symptoms |
 | Which came first? | Read it off several charts | "What started first", with same-minute signals marked as not orderable |
@@ -137,7 +150,7 @@ often uses several databases, and one database often serves several applications
 | Wait statistics | Waits as sessions waiting on average, mapped to domains, in plain English |
 | Deadlocks | `system_health` deadlocks with the graph drawn in the console and `.xdl` download |
 | Query Store & sniffing | Top queries over 1 hour to 30 days, parameter-sniffing suspects, graphical plan per plan ID, `.sqlplan` download |
-| Flight recorder (v1) | Earlier RCA Toolkit captures, read-only |
+| Flight recorder (v1) | Captures from the Agentic AI RCA Toolkit, read-only |
 | Alerts & collector | Diagnosis emails through Outlook or Microsoft 365 SMTP, collector health |
 | Instances | Add, test, enable and remove SQL Server instances |
 
