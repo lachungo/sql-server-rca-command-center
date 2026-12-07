@@ -1,4 +1,4 @@
-# RCA Command Center
+# SQL Server RCA Command Center
 
 **Evidence-driven root cause analysis for SQL Server · read-only · MCP-ready**
 SQL-IT-Tech Solutions · Louis Achungo · v0.8.2
