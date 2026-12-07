@@ -1,124 +1,255 @@
 <div align="center">
 
-# Louis Achungo
+# SQL Server RCA Toolkit Command Center
 
-### Senior SQL Server DBA · SQL Server Architect · Database Reliability Engineer
+### From "the app is slow" to a root cause you can defend
 
-**SQL Server Performance Engineering · Azure SQL & AWS RDS · HA/DR · Observability · AI-Driven Database Automation**
+**The console for the [Agentic AI RCA Toolkit](https://github.com/lachungo/agentic-ai-rca-toolkit) · read-only · deterministic · MCP-ready**
 
-[Portfolio](https://sql-it-techsolutions.com/) ·
+SQL-IT-Tech Solutions · Louis Achungo · v0.8.2
+
 [LinkedIn](https://www.linkedin.com/in/louis-achungo/) ·
-[Email](mailto:achungolm@gmail.com)
+[Portfolio](https://sql-it-techsolutions.com/) ·
+[Always On Command Center](https://github.com/lachungo/sql-server-always-on-command-center)
 
 </div>
 
 ---
 
-## Engineering Profile
+> "The app is slow" is the most common ticket a DBA gets and the hardest one to answer quickly.
+> RCA Toolkit Command Center lines up blocking, waits, plans, Query Store, deadlocks and the transaction log against one
+> incident window and answers the question a DBA is really asked: **what is the cause, what is only a symptom,
+> what started first, and what can be ruled out.**
 
-I am a **Senior SQL Server DBA and SQL Server Architect with 25 years of experience** designing, administering, optimizing, and modernizing enterprise database platforms across on-premises, Azure, AWS, and hybrid environments.
-
-My work focuses on turning complex database operations into **reliable, observable, automated, and evidence-driven engineering systems**.
-
-### Core Specialties
-
-- SQL Server Architecture, Administration, and Performance Engineering
-- Query Store Tuning, Plan Stability, and Parameter-Sensitivity Analysis
-- Always On Availability Groups, HA/DR, and Business Continuity
-- Azure SQL Database, Azure SQL Managed Instance, and AWS RDS
-- Extended Events, Execution-Plan Analysis, and Root-Cause Analysis Investigation
-- VLDB Index Maintenance (Rebuild & Reorg) Orchestration and Resumable Operations
-- Database Observability, SRE practices, and Operational Automation
-- AI-assisted database assessment and diagnostic engineering
-- AI-Driven Database Automation, Diagnostic Reasoning, and Evidence-Backed Root-Cause Analysis
+![Live overview during a blocking incident](docs/images/01_overview_live_blocking.png)
+*Lab instance during a blocking incident: the console marks Blocking as HOT. CPU is the busiest wait type,
+but with fewer than 0.01 sessions waiting on it, the console calls that background noise rather than a problem.*
 
 ---
 
-## Flagship Engineering Projects
+## Why I built it
 
-| Project | Engineering Focus |
+At my current client I was getting "the application is slow" complaints daily. Tracing them by hand meant jumping
+between blocking scripts, wait statistics, Query Store and execution plans, then correlating them in my head.
+That work found parameter-sniffing procedures that went from 2.5+ hours to 8 minutes or less once their plans were
+stabilised with Query Store. That became my Query Plan Stability work. RCA Toolkit Command Center is the tool I wanted on day one: the
+correlation done for you, with the reasoning shown.
+
+## Where it fits: beside your monitoring tools, not instead of them
+
+SQL Sentry, SolarWinds DPA, Redgate Monitor and `sp_WhoIsActive` are excellent at **collecting and showing**
+signals. RCA Toolkit Command Center starts where they stop: it **reasons over** the signals for one incident window.
+
+| Question | Typical monitoring view | RCA Toolkit Command Center |
+|---|---|---|
+| What was wrong between 5:08 and 5:16? | Charts per metric for the period | One verdict: root cause, contributing domains, symptoms |
+| Which came first? | Read it off several charts | "What started first", with same-minute signals marked as not orderable |
+| Why not CPU, memory or I/O? | Not answered | A ruled-out reason for every domain |
+| Is the evidence good enough? | Not answered | Evidence coverage (FULL / PARTIAL / INSUFFICIENT) and an **inconclusive** verdict when it is thin |
+| A blocked query ran 12 minutes: tune it? | It shows as a long-running query | **Victims are not culprits**: lock-waiting requests are never sent for tuning |
+| Who must approve ending a session? | Not covered | An approval-gated KILL script for a person to run, never run by the tool |
+
+Keep your monitoring tool. This is the layer that explains what it shows.
+
+---
+
+## A 60-second tour
+
+**Who blocks whom**, `sp_WhoIsActive` style: session, role, blocked by, duration, application, host and IP,
+login, database, wait and query text.
+![Who blocks whom](docs/images/02_who_blocks_whom.png)
+
+**An approval-gated KILL script** for the head blocker: an approval header (application owner, ticket, time),
+a same-session check on `login_time` (session IDs are reused), the KILL left commented out, and the
+rollback-progress check. The console never runs it.
+![KILL script with approval](docs/images/03_kill_script_approval.png)
+
+**The root cause for the incident window**: verdict, score, evidence coverage, what started first, the
+correlation map and the findings.
+![Incident root cause](docs/images/05_incident_root_cause.png)
+
+**Every domain that was not chosen gets a reason**, and the timeline shows how the pressure developed.
+![Ruled-out domains and timeline](docs/images/06_ruled_out_and_timeline.png)
+
+**Ask in plain English.** "Why was the app slow yesterday around 5:10pm?" becomes a time window, a set of
+read-only checks and an answer, with the window and the checks shown.
+![Ask about a past incident](docs/images/09_ask_yesterday_5_10pm.png)
+
+**Scope to one database.** The verdict stays instance-wide (waits, CPU and memory are shared), and a card shows
+how the selected database was involved.
+![Database scope](docs/images/13_database_scope_incident.png)
+
+More: [graphical Query Store plans](docs/images/11_query_store_plan_graph.png) ·
+[deadlock graph drawn in the console](docs/images/12_deadlock_graph.png) ·
+[a victim's live plan: nothing to tune](docs/images/10_victim_live_plan.png) ·
+[unknown database names are flagged](docs/images/15_ask_unknown_database.png) ·
+[log chain not started (FULL that behaves like SIMPLE)](docs/images/16_log_chain_not_started.png)
+
+---
+
+## How a root cause is decided
+
+The engine is deterministic: the same evidence always gives the same verdict, and every verdict shows its reasons.
+
+**Seven domains:** CPU / Scheduler, Blocking / Wait chain, I/O / Storage, Memory pressure, TempDB pressure,
+Transaction log, Connectivity.
+**Certified cause-and-effect edges:** CPU → I/O, Memory, TempDB; Blocking → I/O, Memory, TempDB.
+I/O → TempDB is reference-only, never treated as causal.
+
+1. **Score each domain** from waits, blocking chains, long-running requests and plan findings.
+   PRIMARY = score ≥ 50 and ≥ 60% of the top score; CONTRIBUTING = score ≥ 15.
+2. **Strength rule:** an upstream domain leads the investigation only if its evidence is at least as strong.
+3. **Same-query rule:** if one query explains CPU and I/O, that is one problem, not CPU causing I/O.
+4. **Victims are not culprits:** sessions that only waited on a lock are never named as the cause.
+5. **Temporal precedence:** which domain became abnormal first. Domains first seen in the same collection are
+   grouped, because their order cannot be told apart; an edge that timing contradicts is marked so.
+6. **Evidence coverage:** measured in collection intervals that hold data. Missing data is never read as healthy.
+7. **Ruled-out reasons** for every domain not chosen.
+8. **Abstain:** when coverage is thin or no domain is strong enough, the verdict is **INCONCLUSIVE**.
+
+### In-flight waits
+
+`sys.dm_os_wait_stats` adds a wait only when it **ends**. During a live blocking incident the blocked sessions
+are still waiting, so their lock time is missing from the wait statistics. An early version of the engine
+abstained on a textbook chain for exactly this reason. The engine now also counts lock waits still in progress
+from the blocking snapshots (sessions blocked × time between snapshots), and keeps the **larger** of in-flight
+and completed lock time, never the sum, so nothing is counted twice.
+![In-flight lock waits](docs/images/07_inflight_lock_waits.png)
+
+---
+
+## Safety boundary: diagnose, never act
+
+- No KILL, plan forcing, index creation or configuration change from the console, the alerts or the MCP tools.
+- Missing-index suggestions are shown for review only.
+- Adding or removing instances is web-UI only, so an AI assistant cannot point the tool at a new server.
+- SQL-login passwords are encrypted with Windows DPAPI and never returned to the browser or to MCP; `.env` stays out of Git.
+- The console tags its own connections and excludes them from blocking and waits, and caches the expensive
+  `system_health` read so it does not inflate the waits it measures.
+
+![The Ask box declines to kill a session](docs/images/17_ask_kill_refused.png)
+
+## Instance and database scope
+
+The header picks the **instance** and optionally one **database**. Applications are not a scope: one application
+often uses several databases, and one database often serves several applications.
+
+| Shown per database | Instance-wide (labelled as such, never silently filtered) |
 |---|---|
-| **[Always On Command Center for SQL Server](https://github.com/lachungo/sql-server-always-on-command-center)** | AG-aware monitoring that doesn't stop at "something is wrong": failover verdicts that separate replication readiness from operational readiness, six transaction-log rules on every replica, rule-specific Diagnose → Fix → Verify runbooks, Outlook and Slack alerts with then-and-now, and **Logs and events**: Extended Events, error log, Agent log and job history from every replica on one UTC timeline. One-command lab install; tested on every push. [Article](https://lnkd.in/eeAPEDnP) |
-| **[RCA Toolkit Command Center for SQL Server](https://github.com/lachungo/sql-server-rca-command-center)** | The console for the Agentic AI RCA Toolkit, built to answer "the app is slow": correlates seven domains for an incident window and returns a verdict with its reasons (root cause, contributing domains, symptoms, what started first, a ruled-out reason for every other domain, and INCONCLUSIVE when evidence is thin). Who-blocks-whom with approval-gated KILL scripts it never runs, plain-English questions per instance or per database, Query Store and deadlock graphs in the page, and 19 read-only MCP tools. |
-| **[Agentic AI RCA Toolkit for SQL Server](https://github.com/lachungo/agentic-ai-rca-toolkit)** | SQL Server flight recorder correlating CPU, blocking, I/O, memory, TempDB, transaction-log, and connectivity evidence. Preserves strict lineage between an execution, its runtime parameters, matching actual execution plan, findings, and root-cause classification. |
-| [Self-Healing Transactional Replication](https://github.com/lachungo/sql-server-self-healing-replication) | Self-measuring, self-healing replication framework: tracer-token latency SLO, row-level repair of 20598 and 2627/2601 judged by the publisher, silent-drift detection with a tracer-token barrier, timed chaos tests, and verdict-first reports. [Live reports](https://lachungo.github.io/sql-server-self-healing-replication/) · [Article](https://www.linkedin.com/pulse/how-i-built-self-healing-transactional-replication-sql-louis-achungo-x4ece/) |
-| **[SQL Server VLDB Index Maintenance Framework](https://github.com/lachungo/sql-server-vldb-index-maintenance-framework)** | Queue-based maintenance orchestration for multi-terabyte SQL Server estates, including AG-aware execution, resumable maintenance windows, storage guardrails, observability, and recovery workflows. |
-| **[Agentic AI DBA Assessment Toolkit](https://github.com/lachungo/SQL-Server-Agentic-AI-DBA-Assessment-Toolkit)** | Automated SQL Server health, security, configuration, availability, and performance assessments with technical and executive reporting. |
-| **[SQL Server Observability and DBA SRE Toolkit](https://github.com/lachungo/SQL-Server-Observability-and-DBA-SRE-Toolkit)** | Enterprise monitoring, alerting, Always On observability, root-cause analysis, and operational intelligence. |
-| **[SQL Server CPU Saturation RCA](https://github.com/lachungo/sql-server-cpu-saturation-rca)** | Evidence-driven CPU troubleshooting using scheduler pressure, waits, workload correlation, query activity, and performance diagnostics. |
-| **[SQL Server Engineering Portfolio](https://github.com/lachungo/sql-server-portfolio)** | Central portfolio of SQL Server architecture, automation, performance engineering, observability, and cloud database projects. |
+| Sessions and who blocks whom (plus any blocker working in another database), blocking chains, long-running queries, Query Store, data and log file I/O, log fullness and log chain, top CPU statements, the database's part in a stored incident | Wait statistics, CPU, memory, tempdb, worker threads, deadlocks, the correlation verdict |
 
----
+## Pages
 
-## Selected Engineering Impact
-
-- Improved representative SQL Server workloads by **97.6% and 99.7%** through parameter-sensitivity analysis, plan reuse, and controlled performance validation.
-- Reduced representative TempDB allocation by **96.9%** during stored-procedure optimization.
-- Engineered a Query Store plan-stability approach using multi-metric comparison, last-known-good plan analysis, Automatic Plan Correction awareness, validation, rollback, and audit controls.
-- Designed a SQL Server flight recorder that correlates evidence across **seven performance domains** instead of treating independent monitoring alerts as root causes.
-- Built RCA Toolkit Command Center, a deterministic root-cause engine that named a live blocking chain **PRIMARY with HIGH confidence** (score **139.6**, **99.6%** of wait time), gave a ruled-out reason for **6 of 6** other domains, and stayed quiet on CPU even though it was **60.9%** of waits, because fewer than **0.01** sessions were waiting on it. Counting in-flight lock waits turned the first version's **INCONCLUSIVE** (score 40.3) on the same chain into the correct verdict.
-- Built resumable, window-aware, and storage-aware maintenance orchestration for multi-terabyte SQL Server environments.
-- Investigated large-scale SQL connectivity, session, workload, and replication architectures across enterprise environments.
-- Built an Always On Command Center that merges Extended Events, error logs, Agent logs and job history from every replica onto **one UTC timeline** (a failover across three replicas reads in order within **2 seconds**), measures the transaction log with **six independent rules**, and closes alerts only on measured recovery: a frozen DR replica kept the HA path at **0 seconds** of data loss, and a **300,000-row** delete was restored beside production and proven with identical SHA-256 digests.
-- Built self-healing transactional replication that detected, repaired and verified **4 of 4** injected faults automatically within target, held a 30-second latency SLO **99.6%** of the time, and caught silent drift with **zero false alarms**.
-
----
-
-## SQL Server Flight Recorder Architecture
-
-The Agentic AI RCA Toolkit investigates seven correlated evidence domains:
-
-| Evidence domain | Investigation focus |
+| Page | What it answers |
 |---|---|
-| CPU and scheduler pressure | Runnable workload, worker pressure, CPU-intensive executions |
-| Blocking and waits | Blocker chains, wait duration, impacted sessions |
-| I/O and storage latency | Read/write latency, physical activity, file pressure |
-| Memory grants and spills | Grant pressure, cardinality issues, runtime spills |
-| TempDB pressure | Allocation activity, spills, contention, file utilization |
-| Transaction-log pressure | Log utilization, growth, reuse waits, long transactions |
-| Connectivity pressure | Failed connections, latency, resets, and session evidence |
+| Overview | Is anything wrong right now? Seven domains lit from live signals, the busiest wait area in sessions waiting, the latest incident |
+| Incident analysis | Why was it slow between X and Y? Verdict, coverage, sequence, ruled-out domains, timeline, offenders, plain-English summary |
+| CPU, I/O, Memory, TempDB, Transaction log, Connectivity | One page per domain: status with its reason, tiles with what healthy looks like, its waits, top contributors, where to look next |
+| Who is blocking | Who blocks whom (session list with KILL scripts) and chains with diagnosis |
+| Long-running & plans | Running requests with the live plan drawn and interpreted |
+| Wait statistics | Waits as sessions waiting on average, mapped to domains, in plain English |
+| Deadlocks | `system_health` deadlocks with the graph drawn in the console and `.xdl` download |
+| Query Store & sniffing | Top queries over 1 hour to 30 days, parameter-sniffing suspects, graphical plan per plan ID, `.sqlplan` download |
+| Flight recorder (v1) | Captures from the Agentic AI RCA Toolkit, read-only |
+| Alerts & collector | Diagnosis emails through Outlook or Microsoft 365 SMTP, collector health |
+| Instances | Add, test, enable and remove SQL Server instances |
 
-The investigation preserves the evidence chain:
+## Architecture
 
-> **Incident window → captured execution → runtime parameters → matching execution plan → plan findings → causal classification**
+```mermaid
+flowchart LR
+    SQL[(SQL Server instances<br/>read-only DMVs, Query Store,<br/>system_health)] --> COL[Collector<br/>every 60 s per instance]
+    COL --> REPO[(RCACommandCenter<br/>snapshots, waits, chains,<br/>long-running, deadlocks)]
+    REPO --> ENG[Correlation engine<br/>deterministic rules]
+    SQL --> LIVE[Live readers<br/>blocking, plans, domains]
+    ENG --> WEB[Web console<br/>+ Ask box]
+    LIVE --> WEB
+    ENG --> MCP[19 MCP tools<br/>for AI assistants]
+    LIVE --> MCP
+    ENG --> MAIL[Diagnosis emails]
+```
 
-**Reasoning layer:** [RCA Toolkit Command Center](https://github.com/lachungo/sql-server-rca-command-center) reasons over this evidence: it correlates the seven domains for an incident window, explains the root cause and what was ruled out, and exposes 19 read-only MCP tools so an AI assistant can ask the same questions a DBA can. It diagnoses only: corrective actions stay with a person and change control.
+Python (pyodbc, Starlette, uvicorn, MCP Python SDK), plain HTML and SVG for the UI. No AI model is needed:
+the Ask box uses built-in rules, and nothing leaves the server.
 
----
+### MCP tools (all read-only)
 
-## Technology Focus
-
-`SQL Server 2012–2025` · `T-SQL` · `Query Store` · `Extended Events`  
-`Always On Availability Groups` · `Transactional Replication` · `Azure SQL` · `AWS RDS`  
-`Execution Plans` · `Performance Tuning` · `HA/DR` · `Database Reliability`  
-`PowerShell` · `Python` · `MCP` · `GitHub Actions` · `AI-Driven Automation`
-
----
-
-## Certifications
-
-- Microsoft Certified: Azure Database Administrator Associate — **DP-300** (renewal in progress)
-- Microsoft Certified: Azure Fundamentals — **AZ-900**
-- AWS Certified Cloud Practitioner — **CLF-C02**
-- Microsoft Certified IT Professional — SQL Server DBA
-- Microsoft Certified Solutions Expert — SQL Server
-- Microsoft Certified Solutions Associate — SQL Server
-- Microsoft Certified Database Administrator — SQL Server
-
----
-
-## Professional Links
-
-- **Portfolio:** [sql-it-techsolutions.com](https://sql-it-techsolutions.com/)
-- **LinkedIn:** [linkedin.com/in/louis-achungo](https://www.linkedin.com/in/louis-achungo/)
-- **GitHub:** [github.com/lachungo](https://github.com/lachungo)
-- **Email:** [achungolm@gmail.com](mailto:achungolm@gmail.com)
+`ask_console`, `resolve_time_window`, `get_blocking_chains`, `get_head_blockers`, `explain_blocking`,
+`get_session_list`, `get_long_running_queries`, `get_query_plan_analysis`, `get_wait_statistics`, `get_deadlocks`,
+`query_store_top`, `query_store_plan_analysis`, `list_instances`, `detect_incidents`, `analyze_incident_window`,
+`command_center_overview`, `rca_v1_list_captures`, `rca_v1_get_incident`, `rca_v1_get_execution`.
+Most take optional `instance` and `database` arguments. None can kill, force, index or reconfigure, and
+`get_session_list` returns no KILL scripts.
 
 ---
 
-<div align="center">
+## Install and run (Windows)
 
-### Monitoring shows that something happened.  
-### Engineering explains what happened, why it mattered, and what evidence supports the conclusion.
+Requirements: Windows, Python 3.12, ODBC Driver 18 for SQL Server, `sqlcmd`, a login with `VIEW SERVER STATE`
+(and `VIEW DATABASE STATE` for Query Store).
 
-</div>
+```powershell
+# 1. Install or upgrade (copies the code, creates the venv, creates/upgrades RCACommandCenter, runs checks)
+powershell -ExecutionPolicy Bypass -File .\install_rcacc.ps1 -ZipPath .\RCA_Command_Center_v0.8.2.zip
+
+# 2. Start the console (one per machine; a second start is refused with a clear message)
+Set-Location C:\Labs\sql-blocking-mcp; .\.venv\Scripts\Activate.ps1; python .\dashboard.py
+# open http://127.0.0.1:8765
+
+# 3. Optional: MCP Inspector
+npx -y @modelcontextprotocol/inspector .\.venv\Scripts\python.exe .\server.py
+```
+
+Copy `.env.example` to `.env` and set your instance and the repository database. `LIVE_SOURCE=demo` runs the
+whole console on labelled demo data, with no SQL Server needed.
+
+### Reproduce the incident from the screenshots (lab only)
+
+`lab/run_incident_lab.ps1 -Instance "YOURPC\SQL01"` builds a multi-domain incident in a `BlockingLab` database:
+an idle head blocker with an open transaction, a two-level chain, a parameter-sniffing loop and a deadlock pair.
+Everything rolls back by itself. It asks you to type `LAB` first and must never be run on production.
+
+### Capture every screen
+
+`capture_rcacc.ps1` screenshots every page in the sidebar (new pages included automatically), every sub-tab,
+incident, deadlock graph, plan and KILL-script panel, the database-scoped views and the suggested questions,
+with a captioned contact sheet and an optional walkthrough video. It only reads pages.
+
+---
+
+## What testing taught me
+
+Each of these came from running the tool against real incidents on the lab instance, and each is now handled:
+
+1. **Wait statistics miss live blocking.** Waits are counted when they end, so an ongoing chain was under-scored
+   and the engine abstained. Fixed with in-flight lock waits from the blocking snapshots.
+2. **FULL recovery is not always FULL.** A database in FULL recovery that has never had a full backup has no log
+   chain: SQL Server clears its log at checkpoint, and `BACKUP LOG` fails with error 4214. The console now shows
+   "log chain not started" instead of warning that the log will grow.
+3. **Percent of total waits misleads on a quiet server.** 82% of almost nothing is still almost nothing. Waits are
+   described as sessions waiting on average, and a domain turns HOT only when users would feel it.
+4. **Two collectors double every snapshot.** Coverage is measured in time buckets, and the console refuses to
+   start twice.
+
+## Status and honesty
+
+Built and tested on one SQL Server lab instance with deliberately created incidents. It is not yet measured on a
+production estate, and I do not claim accuracy figures I have not measured.
+
+## Roadmap
+
+- The collector as a Windows service, independent of the console
+- A test suite of known incidents (positive and negative controls) to measure false positives
+- Plan regression analysis: good vs bad plan, parameters, CPU, reads, duration
+- Availability Group and replication domains
+- Fleet view, role-based access, audit trail and SQL text redaction
+
+---
+
+**Louis Achungo** · Senior SQL Server DBA / Architect · SQL-IT-Tech Solutions
+LinkedIn: [linkedin.com/in/louis-achungo](https://www.linkedin.com/in/louis-achungo) ·
+Portfolio: [sql-it-techsolutions.com](https://sql-it-techsolutions.com/) ·
+Related: [Agentic AI RCA Toolkit](https://github.com/lachungo/agentic-ai-rca-toolkit) ·
+[Always On Command Center](https://github.com/lachungo/sql-server-always-on-command-center)
+
+Copyright (c) 2026 Louis Achungo.
